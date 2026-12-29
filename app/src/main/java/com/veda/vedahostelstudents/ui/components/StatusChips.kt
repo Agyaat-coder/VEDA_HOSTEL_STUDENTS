@@ -10,9 +10,9 @@ fun StatusChip(
     modifier: Modifier = Modifier
 ) {
     val (style, text) = when (status) {
-        AttendanceStatus.PRESENT -> VedaStatusStyle.PRESENT to "PRESENT"
-        AttendanceStatus.ABSENT -> VedaStatusStyle.ABSENT to "ABSENT"
-        AttendanceStatus.NOT_MARKED -> VedaStatusStyle.NOT_MARKED to "NOT MARKED"
+        AttendanceStatus.PRESENT -> VedaStatusStyle.PRESENT to "Present"
+        AttendanceStatus.ABSENT -> VedaStatusStyle.ABSENT to "Absent"
+        AttendanceStatus.NOT_MARKED -> VedaStatusStyle.NOT_MARKED to "Unmarked"
     }
 
     VedaStatusBadge(

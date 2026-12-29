@@ -91,7 +91,7 @@ fun HelpFeedbackScreen(
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
         Text(
-            text = "A better hostel starts with a conversation.",
+            text = "How can we help?",
             style = VedaTheme.typography.sectionTitle,
             color = VedaInk
         )
@@ -99,7 +99,7 @@ fun HelpFeedbackScreen(
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
         Text(
-            text = "We're here to help you feel at home.",
+            text = "Report a hostel issue or share feedback about VEDA.",
             style = VedaTheme.typography.bodySecondary,
             color = VedaMuted
         )

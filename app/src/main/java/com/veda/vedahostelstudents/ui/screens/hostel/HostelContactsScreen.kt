@@ -82,12 +82,12 @@ fun HostelContactsScreen(
             Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
             Column {
                 Text(
-                    text = "Who can help?",
+                    text = "Hostel contacts",
                     style = VedaTheme.typography.screenTitle,
                     color = VedaInk
                 )
                 Text(
-                    text = "The people who keep your hostel running, just a call away.",
+                    text = "Tap a phone icon to open the dialler.",
                     style = VedaTheme.typography.caption,
                     color = VedaMuted
                 )

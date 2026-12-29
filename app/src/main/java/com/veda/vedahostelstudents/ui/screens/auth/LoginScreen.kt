@@ -95,38 +95,7 @@ fun LoginScreen(
         ) {
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-            // VEDA HOSTEL Branding Badge (Pages 22 & 28)
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(VedaAccentSoft),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Shield,
-                    contentDescription = "VEDA Logo",
-                    tint = VedaPrimary,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
-
-            Text(
-                text = "VEDA SMART STUDENT",
-                style = VedaTheme.typography.caption,
-                color = VedaPrimary
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = "CAMPUS PULSE",
-                style = VedaTheme.typography.caption,
-                color = VedaMuted
-            )
-
+            com.veda.vedahostelstudents.ui.components.CampusHeader("Smart Student")
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
             // Main Login Surface Card
@@ -147,7 +116,7 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
                     Text(
-                        text = "Your campus day, all in one familiar place.",
+                        text = "Sign in with the email you used to join your hostel.",
                         style = VedaTheme.typography.bodySecondary,
                         color = VedaMuted
                     )
@@ -232,7 +201,7 @@ fun LoginScreen(
 
                     // Login Action Button
                     VedaPrimaryButton(
-                        text = if (isSubmitting) "Signing In..." else "Login",
+                        text = if (isSubmitting) "Signing In..." else "Sign in",
                         onClick = {
                             if (!isSubmitting) {
                                 isSubmitting = true

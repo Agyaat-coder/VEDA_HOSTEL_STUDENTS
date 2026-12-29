@@ -9,11 +9,11 @@ import androidx.compose.ui.graphics.Color
 // ==============================================================================
 
 // --- DAYLIGHT / LIGHT FIGMA TOKENS ---
-val FigmaLightCanvas = Color(0xFFF4F6FA)
+val FigmaLightCanvas = Color(0xFFF4F5F9)
 val FigmaLightSurface = Color(0xFFFFFFFF)
 val FigmaLightRaised = Color(0xFFEAF0FB)
 val FigmaLightBorder = Color(0xFFDFE6F0)
-val FigmaLightAccent = Color(0xFF355C9D)
+val FigmaLightAccent = Color(0xFF214CC9)
 val FigmaLightAccentSoft = Color(0xFFE9EFFD)
 val FigmaLightInk = Color(0xFF0D172A)
 val FigmaLightMuted = Color(0xFF66748C)
@@ -25,11 +25,11 @@ val FigmaLightRed = Color(0xFFA04850)
 val FigmaLightRedSoft = Color(0xFFF0ECEC)
 
 // --- MIDNIGHT / DARK FIGMA TOKENS ---
-val FigmaDarkCanvas = Color(0xFF162338)
-val FigmaDarkSurface = Color(0xFF0D172A)
-val FigmaDarkRaised = Color(0xFF1E3050)
+val FigmaDarkCanvas = Color(0xFF090D19)
+val FigmaDarkSurface = Color(0xFF1C202E)
+val FigmaDarkRaised = Color(0xFF272C3C)
 val FigmaDarkBorder = Color(0xFF2B3C58)
-val FigmaDarkAccent = Color(0xFF94B2EB)
+val FigmaDarkAccent = Color(0xFF91B6FF)
 val FigmaDarkAccentSoft = Color(0xFF243863)
 val FigmaDarkInk = Color(0xFFF1F5FD)
 val FigmaDarkMuted = Color(0xFFA0AEC0)

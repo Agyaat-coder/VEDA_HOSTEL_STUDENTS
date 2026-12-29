@@ -24,7 +24,7 @@ val InterFontFamily = FontFamily(
 data class VedaTypography(
     // Display / 32 - 750 · 115%
     val display: TextStyle = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 36.sp,
@@ -32,7 +32,7 @@ data class VedaTypography(
     ),
     // Title / 28 · 700 · 125%
     val screenTitle: TextStyle = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.Bold,
         fontSize = 28.sp,
         lineHeight = 34.sp,
@@ -40,7 +40,7 @@ data class VedaTypography(
     ),
     // Section / 20 · 650 · 140%
     val sectionTitle: TextStyle = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = FontFamily.Serif,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp,
@@ -82,7 +82,7 @@ data class VedaTypography(
     val caption: TextStyle = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.5.sp
     ),
@@ -90,7 +90,7 @@ data class VedaTypography(
     val navigation: TextStyle = TextStyle(
         fontFamily = InterFontFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 16.sp,
         letterSpacing = 0.5.sp
     )

@@ -96,38 +96,7 @@ fun SecureAccountScreen(
         ) {
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-            // Lock Icon Header
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .clip(CircleShape)
-                    .background(VedaAccentSoft),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Lock,
-                    contentDescription = "Secure Account",
-                    tint = VedaPrimary,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
-
-            Text(
-                text = "VEDA SMART STUDENT",
-                style = VedaTheme.typography.caption,
-                color = VedaPrimary
-            )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = "CAMPUS PULSE",
-                style = VedaTheme.typography.caption,
-                color = VedaMuted
-            )
-
+            com.veda.vedahostelstudents.ui.components.CampusHeader("Smart Student")
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
             VedaCard(

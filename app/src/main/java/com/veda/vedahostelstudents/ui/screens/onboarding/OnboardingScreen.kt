@@ -72,26 +72,11 @@ fun OnboardingScreen(
         ) {
             Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-            // Header Visual Emblem Badge
-            Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .background(VedaAccentSoft),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.VerifiedUser,
-                    contentDescription = "Welcome",
-                    tint = VedaPrimary,
-                    modifier = Modifier.size(40.dp)
-                )
-            }
-
+            com.veda.vedahostelstudents.ui.components.CampusHeader("Smart Student")
             Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
             Text(
-                text = "Welcome to\nVeda Smart Student",
+                text = "Welcome to VEDA",
                 style = VedaTheme.typography.display,
                 color = VedaInk,
                 textAlign = TextAlign.Center
@@ -135,7 +120,7 @@ fun OnboardingScreen(
             }
         }
 
-        // Bottom Actions Column (Get Started Button + Sign In Link)
+        // Bottom Actions Column (Join your hostel Button + Sign In Link)
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -143,7 +128,7 @@ fun OnboardingScreen(
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
             VedaPrimaryButton(
-                text = "Get Started",
+                text = "Join your hostel",
                 onClick = onGetStarted,
                 trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
                 modifier = Modifier.fillMaxWidth()

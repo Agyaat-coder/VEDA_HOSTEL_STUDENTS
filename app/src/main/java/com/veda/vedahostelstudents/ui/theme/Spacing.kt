@@ -19,7 +19,7 @@ data class VedaSpacing(
     val xxxl: Dp = 48.dp,
 
     // Layout Insets
-    val screenPaddingHorizontal: Dp = 24.dp, // Content inset 24dp (Page 46)
+    val screenPaddingHorizontal: Dp = 18.dp,
     val screenPaddingVertical: Dp = 24.dp,
     val cardPadding: Dp = 20.dp,
     val sectionSpacing: Dp = 16.dp,

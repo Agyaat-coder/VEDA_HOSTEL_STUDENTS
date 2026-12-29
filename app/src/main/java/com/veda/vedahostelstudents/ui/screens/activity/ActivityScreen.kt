@@ -82,7 +82,7 @@ fun ActivityScreen(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = "Your attendance, one day at a time.",
+                text = "Your hostel attendance",
                 style = VedaTheme.typography.bodySecondary,
                 color = VedaMuted
             )
@@ -115,8 +115,8 @@ fun ActivityScreen(
             // STATE 3: EMPTY JOURNAL
             filteredList.isEmpty() -> {
                 VedaEmptyState(
-                    title = "Your journal starts here",
-                    message = "Your check-in history will appear here after your first attendance session.",
+                    title = if (attendanceHistory.isEmpty()) "No attendance yet" else "No ${filters[selectedFilterIndex].lowercase()} records",
+                    message = if (attendanceHistory.isEmpty()) "Your first recorded session will appear here." else "Select All to see your other sessions.",
                     icon = Icons.AutoMirrored.Filled.EventNote
                 )
             }
@@ -127,11 +127,28 @@ fun ActivityScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
                 ) {
+                    item {
+                        val present = filteredList.count { it.status == com.veda.vedahostelstudents.data.model.AttendanceStatus.PRESENT }
+                        val absent = filteredList.count { it.status == com.veda.vedahostelstudents.data.model.AttendanceStatus.ABSENT }
+                        androidx.compose.material3.Surface(
+                            shape = VedaShapesInstance.large,
+                            color = androidx.compose.ui.graphics.Color(0xFF101451),
+                            contentColor = androidx.compose.ui.graphics.Color.White
+                        ) {
+                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                Text("${filteredList.size} sessions", style = VedaTheme.typography.sectionTitle)
+                                Spacer(Modifier.height(6.dp))
+                                Text("$present present  ·  $absent absent  ·  ${filteredList.size - present - absent} unmarked",
+                                    style = VedaTheme.typography.bodySecondary)
+                            }
+                        }
+                    }
                     items(filteredList, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
                         VedaTimelineItem(record = record)
                     }
                     item {
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xxl))
+                        androidx.compose.material3.TextButton(onClick = onViewAllAttendance,
+                            modifier = Modifier.fillMaxWidth()) { Text("View full history") }
                     }
                 }
             }

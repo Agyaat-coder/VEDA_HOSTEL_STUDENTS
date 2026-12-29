@@ -50,10 +50,10 @@ enum class BottomTab(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 ) {
-    TODAY("today", "TODAY", Icons.Filled.CalendarToday, Icons.Outlined.CalendarToday),
-    ACTIVITY("activity", "ACTIVITY", Icons.Filled.Timeline, Icons.Outlined.Timeline),
-    HOSTEL("hostel", "HOSTEL", Icons.Filled.CorporateFare, Icons.Outlined.CorporateFare),
-    ME("me", "ME", Icons.Filled.Person, Icons.Outlined.Person)
+    TODAY("today", "Today", Icons.Filled.CalendarToday, Icons.Outlined.CalendarToday),
+    ACTIVITY("activity", "Activity", Icons.Filled.Timeline, Icons.Outlined.Timeline),
+    HOSTEL("hostel", "Hostel", Icons.Filled.CorporateFare, Icons.Outlined.CorporateFare),
+    ME("me", "Me", Icons.Filled.Person, Icons.Outlined.Person)
 }
 
 @Composable
@@ -62,24 +62,19 @@ fun VedaBottomBar(
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 72dp Floating bar positioned ABOVE system navigation bar via navigationBarsPadding()
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(
-                horizontal = VedaSpacingInstance.lg,
-                vertical = VedaSpacingInstance.sm
-            )
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(72.dp),
-            shape = VedaShapesInstance.card, // 24dp rounded surface
+                .height(64.dp),
+            shape = androidx.compose.ui.graphics.RectangleShape,
             color = VedaSurface,
             border = androidx.compose.foundation.BorderStroke(1.dp, VedaBorder),
-            shadowElevation = 8.dp
+            shadowElevation = 0.dp
         ) {
             Row(
                 modifier = Modifier
@@ -90,10 +85,6 @@ fun VedaBottomBar(
             ) {
                 BottomTab.entries.forEach { tab ->
                     val isSelected = currentTab == tab
-                    val containerColor by animateColorAsState(
-                        targetValue = if (isSelected) VedaAccentSoft else VedaSurface,
-                        label = "bottomBarContainerColor"
-                    )
                     val contentColor by animateColorAsState(
                         targetValue = if (isSelected) VedaNavSelected else VedaNavUnselected,
                         label = "bottomBarContentColor"
@@ -103,12 +94,12 @@ fun VedaBottomBar(
                         modifier = Modifier
                             .defaultMinSize(minHeight = 52.dp, minWidth = 64.dp)
                             .clip(VedaShapesInstance.medium)
-                            .background(containerColor)
+                            .weight(1f)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) { onTabSelected(tab) }
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                            .padding(horizontal = 2.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(

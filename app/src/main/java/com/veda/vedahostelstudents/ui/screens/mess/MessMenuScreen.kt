@@ -201,7 +201,11 @@ private fun MealCard(
                             .background(VedaAccentSoft),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(
+                        if (meal.category.equals("Dinner", true)) {
+                            androidx.compose.foundation.Image(
+                                androidx.compose.ui.res.painterResource(com.veda.vedahostelstudents.R.drawable.veda_dinner),
+                                null, Modifier.size(36.dp))
+                        } else Icon(
                             imageVector = Icons.Filled.Restaurant,
                             contentDescription = meal.category,
                             tint = VedaPrimary,
@@ -211,8 +215,8 @@ private fun MealCard(
                     Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
                     Column {
                         Text(
-                            text = meal.category.uppercase(),
-                            style = VedaTheme.typography.caption,
+                            text = meal.category,
+                            style = VedaTheme.typography.body,
                             color = VedaPrimary
                         )
                         if (meal.timeText.isNotBlank()) {

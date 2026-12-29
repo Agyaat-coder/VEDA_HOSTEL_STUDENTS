@@ -127,31 +127,13 @@ fun HostelScreen(
                             contentPadding = VedaSpacingInstance.cardPadding
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                // Decorative Building Illustration Header
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(110.dp)
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(com.veda.vedahostelstudents.R.drawable.veda_facade),
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxWidth().height(124.dp)
                                         .clip(VedaShapesInstance.large)
-                                        .background(VedaAccentSoft),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(56.dp)
-                                            .clip(CircleShape)
-                                            .background(VedaSurface),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Apartment,
-                                            contentDescription = "Hostel Building",
-                                            tint = VedaPrimary,
-                                            modifier = Modifier.size(32.dp)
-                                        )
-                                    }
-                                }
-
+                                        .background(androidx.compose.ui.graphics.Color(0xFF101451))
+                                )
                                 Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
                                 // Hostel Name
@@ -419,7 +401,7 @@ fun HostelScreen(
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Hostel allocation details are managed by Warden administration.",
+                                text = "Contact your warden to correct your room details.",
                                 style = VedaTheme.typography.caption,
                                 color = VedaMuted
                             )

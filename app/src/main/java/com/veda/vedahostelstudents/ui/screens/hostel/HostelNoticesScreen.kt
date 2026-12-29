@@ -90,7 +90,7 @@ fun HostelNoticesScreen(
                     color = VedaInk
                 )
                 Text(
-                    text = "The latest from your hostel community.",
+                    text = "Updates from your warden",
                     style = VedaTheme.typography.caption,
                     color = VedaMuted
                 )
@@ -142,7 +142,7 @@ fun HostelNoticesScreen(
                 },
                 title = {
                     Column {
-                        if (notice.category.equals("IMPORTANT", ignoreCase = true) || notice.title.contains("Diwali", ignoreCase = true)) {
+                        if (notice.category.equals("IMPORTANT", ignoreCase = true) || notice.priority.equals("HIGH", true) || notice.priority.equals("URGENT", true)) {
                             VedaStatusBadge(
                                 text = "IMPORTANT",
                                 style = VedaStatusStyle.WARNING
@@ -204,7 +204,7 @@ private fun EditorialNoticeItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (notice.category.equals("IMPORTANT", ignoreCase = true) || notice.title.contains("Diwali", ignoreCase = true)) {
+                    if (notice.category.equals("IMPORTANT", ignoreCase = true) || notice.priority.equals("HIGH", true) || notice.priority.equals("URGENT", true)) {
                         VedaStatusBadge(
                             text = "IMPORTANT",
                             style = VedaStatusStyle.WARNING

@@ -75,6 +75,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     val navController = rememberNavController()
+    var receipt by androidx.compose.runtime.saveable.rememberSaveable {
+        mutableStateOf(arrayListOf<String>())
+    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -306,6 +309,8 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                         when (BottomTab.entries[page]) {
                             BottomTab.TODAY -> {
                                 TodayScreen(
+                                    menu = messMenu,
+                                    latest = notices.filter { it.isActive }.maxByOrNull { it.createdAt?.time ?: 0L },
                                     student = student,
                                     activeSession = activeSession,
                                     nextSessionInfo = nextSessionInfo,
@@ -426,13 +431,20 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
             val session = activeSession
 
             if (session != null) {
+                var saving by remember(session.id) { mutableStateOf(false) }
                 MarkAttendanceScreen(
+                    saving = saving,
                     session = session,
                     onBack = { navController.popBackStack() },
-                    onMarkAttendance = { status ->
+                    onMarkAttendance = submit@{ status ->
+                        if (saving) return@submit
+                        saving = true
                         scope.launch {
                             val res = StudentAttendanceRepository.markAttendance(context, status)
+                            saving = false
                             res.onSuccess {
+                                if (navController.currentDestination?.route != Screen.MarkAttendance.route) return@onSuccess
+                                receipt = arrayListOf(status.name, session.title, session.dateText, session.id)
                                 navController.navigate(Screen.AttendanceSuccess.route) {
                                     popUpTo(Screen.MarkAttendance.route) { inclusive = true }
                                 }
@@ -451,18 +463,20 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Attendance Success Confirmation Screen
         composable(Screen.AttendanceSuccess.route) {
-            val lastRecord = attendanceHistory.firstOrNull()
+            val saved = attendanceHistory.firstOrNull { it.sessionId == receipt.getOrNull(3) }
             AttendanceSuccessScreen(
-                sessionTitle = lastRecord?.title ?: "Attendance",
-                dateTimeText = lastRecord?.dateTimeText ?: "Today",
+                sessionTitle = receipt.getOrNull(1) ?: "Attendance",
+                dateTimeText = saved?.dateTimeText?.takeIf { it.isNotBlank() } ?: receipt.getOrNull(2).orEmpty(),
+                status = com.veda.vedahostelstudents.data.model.AttendanceStatus.values()
+                    .find { it.name == receipt.firstOrNull() },
                 onViewInActivity = {
-                    navController.navigate(Screen.MainContainer.route) {
+                    navController.navigate(Screen.AttendanceHistory.route) {
                         popUpTo(Screen.AttendanceSuccess.route) { inclusive = true }
                     }
                 },
                 onBackToHome = {
                     navController.navigate(Screen.MainContainer.route) {
-                        popUpTo(Screen.AttendanceSuccess.route) { inclusive = true }
+                        popUpTo(Screen.MainContainer.route) { inclusive = true }
                     }
                 }
             )

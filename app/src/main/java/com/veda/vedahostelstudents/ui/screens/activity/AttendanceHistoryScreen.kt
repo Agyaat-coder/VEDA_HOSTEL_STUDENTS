@@ -1,6 +1,7 @@
 package com.veda.vedahostelstudents.ui.screens.activity
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -51,7 +52,7 @@ fun AttendanceHistoryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(VedaCanvas)
+            .background(VedaCanvas).safeDrawingPadding()
             .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal)
     ) {
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
@@ -92,8 +93,8 @@ fun AttendanceHistoryScreen(
 
         if (filteredList.isEmpty()) {
             VedaEmptyState(
-                title = "No attendance history yet",
-                message = "Your attendance records will appear here after you mark your presence.",
+                title = if (attendanceHistory.isEmpty()) "No attendance yet" else "No matching sessions",
+                message = if (attendanceHistory.isEmpty()) "Your recorded sessions will appear here." else "Select All to view your other sessions.",
                 icon = Icons.AutoMirrored.Filled.EventNote
             )
         } else {
@@ -101,8 +102,13 @@ fun AttendanceHistoryScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.listSpacing)
             ) {
-                items(filteredList, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
-                    VedaTimelineItem(record = record)
+                filteredList.groupBy { it.monthYearText }.forEach { (month, records) ->
+                    if (month.isNotBlank()) item {
+                        Text(month, style = VedaTheme.typography.sectionTitle, color = VedaInk)
+                    }
+                    items(records, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
+                        VedaTimelineItem(record = record)
+                    }
                 }
                 item {
                     Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))

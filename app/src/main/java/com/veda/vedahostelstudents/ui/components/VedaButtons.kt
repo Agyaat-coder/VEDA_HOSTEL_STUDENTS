@@ -48,7 +48,7 @@ fun VedaPrimaryButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .vedaPressable(enabled = enabled && !isLoading, onClick = onClick),
         enabled = enabled && !isLoading,
         shape = VedaShapesInstance.button,
@@ -109,7 +109,7 @@ fun VedaSecondaryButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .vedaPressable(enabled = enabled && !isLoading, onClick = onClick),
         enabled = enabled && !isLoading,
         shape = VedaShapesInstance.button,
@@ -162,7 +162,7 @@ fun VedaOutlinedButton(
         onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
+            .defaultMinSize(minHeight = 52.dp)
             .vedaPressable(enabled = enabled && !isLoading, onClick = onClick),
         enabled = enabled && !isLoading,
         shape = VedaShapesInstance.button,

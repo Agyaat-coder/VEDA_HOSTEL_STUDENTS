@@ -2,7 +2,7 @@ package com.veda.vedahostelstudents.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -36,7 +36,7 @@ fun SegmentedControl(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(44.dp)
+            .height(56.dp)
             .clip(VedaShapesInstance.chip)
             .background(VedaRaised)
             .padding(4.dp)
@@ -45,11 +45,11 @@ fun SegmentedControl(
             items.forEachIndexed { index, item ->
                 val isSelected = index == selectedIndex
                 val backgroundColor by animateColorAsState(
-                    targetValue = if (isSelected) VedaPrimary else VedaRaised,
+                    targetValue = if (isSelected) VedaSurface else VedaRaised,
                     label = "segmentedBgColor"
                 )
                 val textColor by animateColorAsState(
-                    targetValue = if (isSelected) VedaSurface else VedaMuted,
+                    targetValue = if (isSelected) VedaPrimary else VedaMuted,
                     label = "segmentedTextColor"
                 )
 
@@ -59,7 +59,9 @@ fun SegmentedControl(
                         .fillMaxHeight()
                         .clip(VedaShapesInstance.chip)
                         .background(backgroundColor)
-                        .clickable(
+                        .selectable(
+                            selected = isSelected,
+                            role = androidx.compose.ui.semantics.Role.Tab,
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) { onSegmentSelected(index) },

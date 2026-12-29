@@ -182,7 +182,7 @@ fun ProfileScreen(
             verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.lg)
         ) {
             // ACCOUNT SECTION
-            MenuSection(title = "ACCOUNT") {
+            MenuSection(title = "Account") {
                 MenuItem(
                     icon = Icons.Filled.Person,
                     title = "Account Details",
@@ -193,7 +193,7 @@ fun ProfileScreen(
             }
 
             // PREFERENCES SECTION
-            MenuSection(title = "PREFERENCES") {
+            MenuSection(title = "Preferences") {
                 MenuItem(
                     icon = Icons.Filled.Palette,
                     title = "Appearance",
@@ -210,7 +210,7 @@ fun ProfileScreen(
             }
 
             // SUPPORT SECTION
-            MenuSection(title = "SUPPORT") {
+            MenuSection(title = "Support") {
                 MenuItem(
                     icon = Icons.AutoMirrored.Filled.Help,
                     title = "Help & Feedback",
@@ -221,7 +221,7 @@ fun ProfileScreen(
             }
 
             // ABOUT SECTION
-            MenuSection(title = "ABOUT") {
+            MenuSection(title = "About") {
                 MenuItem(
                     icon = Icons.Filled.Info,
                     title = "About VEDA",
@@ -258,7 +258,7 @@ fun ProfileScreen(
                 )
                 Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
                 Text(
-                    text = "LOG OUT",
+                    text = "Log out",
                     style = VedaTheme.typography.button,
                     color = VedaError
                 )
