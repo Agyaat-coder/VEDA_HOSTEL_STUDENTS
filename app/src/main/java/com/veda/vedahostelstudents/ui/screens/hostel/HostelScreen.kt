@@ -292,10 +292,13 @@ fun HostelScreen(
                                             icon = Icons.Filled.Call,
                                             contentDescription = "Call Warden",
                                             onClick = {
-                                                val intent = Intent(Intent.ACTION_DIAL).apply {
-                                                    data = Uri.parse("tel:${student.wardenPhone}")
+                                                try {
+                                                    val intent = Intent(Intent.ACTION_DIAL).apply {
+                                                        data = Uri.parse("tel:${student.wardenPhone}")
+                                                    }
+                                                    context.startActivity(intent)
+                                                } catch (_: Exception) {
                                                 }
-                                                context.startActivity(intent)
                                             },
                                             tint = VedaSuccess,
                                             modifier = Modifier
@@ -360,10 +363,13 @@ fun HostelScreen(
                                             contact = contact,
                                             onCallClick = {
                                                 if (contact.phoneNumber.isNotBlank()) {
-                                                    val intent = Intent(Intent.ACTION_DIAL).apply {
-                                                        data = Uri.parse("tel:${contact.phoneNumber}")
+                                                    try {
+                                                        val intent = Intent(Intent.ACTION_DIAL).apply {
+                                                            data = Uri.parse("tel:${contact.phoneNumber}")
+                                                        }
+                                                        context.startActivity(intent)
+                                                    } catch (_: Exception) {
                                                     }
-                                                    context.startActivity(intent)
                                                 }
                                             }
                                         )

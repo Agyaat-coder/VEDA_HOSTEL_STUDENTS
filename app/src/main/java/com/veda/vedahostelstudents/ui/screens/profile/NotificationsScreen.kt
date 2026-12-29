@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -59,12 +61,13 @@ fun NotificationsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(VedaCanvas)
-            .verticalScroll(rememberScrollState())
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal)
     ) {
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-        // Top Nav Bar Header
+        // Top Nav Bar Header (STATUS BAR SAFE)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -77,7 +80,7 @@ fun NotificationsScreen(
                 onClick = onBack,
                 tint = VedaInk
             )
-            Spacer(modifier = Modifier.width(VedaSpacingInstance.xs))
+            Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
             Text(
                 text = "Notifications",
                 style = VedaTheme.typography.screenTitle,
@@ -85,8 +88,8 @@ fun NotificationsScreen(
             )
             Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
             VedaStatusBadge(
-                text = "Coming Soon",
-                style = VedaStatusStyle.WARNING
+                text = "Active",
+                style = VedaStatusStyle.SUCCESS
             )
         }
 
@@ -101,7 +104,7 @@ fun NotificationsScreen(
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
         Text(
-            text = "Push notifications will be available in a future update.",
+            text = "Receive real-time alerts for attendance reminders, new hostel notices, and important announcements.",
             style = VedaTheme.typography.bodySecondary,
             color = VedaMuted
         )
@@ -183,7 +186,7 @@ fun NotificationsScreen(
                     Spacer(modifier = Modifier.width(VedaSpacingInstance.md))
                     Column {
                         Text(
-                            text = "VEDA HOSTEL • now",
+                            text = "VEDA SMART STUDENT • now",
                             style = VedaTheme.typography.caption,
                             color = VedaPrimary
                         )
@@ -233,7 +236,7 @@ fun NotificationsScreen(
                     Spacer(modifier = Modifier.width(VedaSpacingInstance.md))
                     Column {
                         Text(
-                            text = "VEDA HOSTEL • now",
+                            text = "VEDA SMART STUDENT • now",
                             style = VedaTheme.typography.caption,
                             color = VedaPrimary
                         )

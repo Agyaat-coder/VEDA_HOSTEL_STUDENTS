@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -33,11 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
-import com.veda.vedahostelstudents.ui.theme.VedaNavBg
 import com.veda.vedahostelstudents.ui.theme.VedaNavSelected
 import com.veda.vedahostelstudents.ui.theme.VedaNavUnselected
 import com.veda.vedahostelstudents.ui.theme.VedaShapesInstance
@@ -63,10 +62,11 @@ fun VedaBottomBar(
     onTabSelected: (BottomTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 72dp Floating bar with outer inset (Page 38 & 46)
+    // 72dp Floating bar positioned ABOVE system navigation bar via navigationBarsPadding()
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .padding(
                 horizontal = VedaSpacingInstance.lg,
                 vertical = VedaSpacingInstance.sm

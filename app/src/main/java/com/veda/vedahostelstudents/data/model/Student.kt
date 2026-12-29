@@ -6,6 +6,7 @@ data class Student(
     val uid: String = "",
     val fullName: String = "",
     val name: String = fullName,
+    val fatherName: String = "",
     val rollNumber: String = "",
     val email: String = "",
     val phoneNumber: String = "",

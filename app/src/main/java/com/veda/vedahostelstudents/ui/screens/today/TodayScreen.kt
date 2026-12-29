@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.CorporateFare
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -41,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -61,8 +63,10 @@ import com.veda.vedahostelstudents.ui.components.VedaStatusStyle
 import com.veda.vedahostelstudents.ui.theme.VEDAHOSTELSTUDENTSTheme
 import com.veda.vedahostelstudents.ui.theme.VedaAbsent
 import com.veda.vedahostelstudents.ui.theme.VedaAbsentSoft
+import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
+import com.veda.vedahostelstudents.ui.theme.VedaDivider
 import com.veda.vedahostelstudents.ui.theme.VedaInk
 import com.veda.vedahostelstudents.ui.theme.VedaMuted
 import com.veda.vedahostelstudents.ui.theme.VedaPresent
@@ -94,7 +98,7 @@ fun TodayScreen(
     var markingStatus by remember { mutableStateOf<AttendanceStatus?>(null) }
     var showConfirmAbsentDialog by remember { mutableStateOf(false) }
 
-    val hourOfDay = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+    val hourOfDay = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).get(Calendar.HOUR_OF_DAY)
     val greetingPrefix = when (hourOfDay) {
         in 4..11 -> "Good morning,"
         in 12..16 -> "Good afternoon,"
@@ -125,13 +129,14 @@ fun TodayScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal)
     ) {
-        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+        // TOP BREATHING SPACE BELOW STATUS BAR
+        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
         // Top Greeting Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = VedaSpacingInstance.sm),
+                .padding(vertical = VedaSpacingInstance.xs),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -199,10 +204,10 @@ fun TodayScreen(
             contentPadding = VedaSpacingInstance.cardPadding
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                val sessionTitle = (activeSession?.title ?: nextSessionInfo?.title ?: "EVENING ATTENDANCE").uppercase()
+                val sessionTitle = (activeSession?.title ?: nextSessionInfo?.title ?: "ATTENDANCE SESSION").uppercase()
                 val sessionTimes = activeSession?.let { "${it.startTimeText} - ${it.endTimeText}" }
                     ?: nextSessionInfo?.timeRangeText
-                    ?: "05:55 PM - 06:00 PM"
+                    ?: ""
 
                 // Overline Session Title & Time Range
                 Row(
@@ -338,8 +343,14 @@ fun TodayScreen(
                         val isPresent = currentSessionRecord?.status == AttendanceStatus.PRESENT
                         val badgeText = if (isPresent) "✔ PRESENT" else "✖ ABSENT"
                         val badgeStyle = if (isPresent) VedaStatusStyle.PRESENT else VedaStatusStyle.ABSENT
-                        val timeRecordedText = currentSessionRecord?.timeText?.ifBlank { "05:58 PM" } ?: "05:58 PM"
-                        val dateRecordedText = currentSessionRecord?.dateText?.ifBlank { "05 Oct 2026" } ?: "05 Oct 2026"
+                        val timeRecordedText = currentSessionRecord?.timeText.orEmpty().trim()
+                        val dateRecordedText = currentSessionRecord?.dateText.orEmpty().trim()
+                        val recordedSummaryText = when {
+                            timeRecordedText.isNotBlank() && dateRecordedText.isNotBlank() -> "Recorded at $timeRecordedText • $dateRecordedText"
+                            timeRecordedText.isNotBlank() -> "Recorded at $timeRecordedText"
+                            dateRecordedText.isNotBlank() -> "Recorded on $dateRecordedText"
+                            else -> "Attendance recorded"
+                        }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             VedaStatusBadge(
@@ -359,7 +370,7 @@ fun TodayScreen(
                         Spacer(modifier = Modifier.height(2.dp))
 
                         Text(
-                            text = "Recorded at $timeRecordedText • $dateRecordedText",
+                            text = recordedSummaryText,
                             style = VedaTheme.typography.bodySecondary,
                             color = VedaMuted
                         )
@@ -452,6 +463,187 @@ fun TodayScreen(
                 onClick = onHostelInfoClick,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        // SECTION: TODAY AT A GLANCE (Dashboard Summary using existing dynamic data)
+        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+        VedaSectionHeader(
+            title = "Today at a Glance"
+        )
+
+        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+        VedaCard(
+            modifier = Modifier.fillMaxWidth(),
+            backgroundColor = VedaSurface,
+            borderColor = VedaBorder,
+            shape = VedaShapesInstance.card,
+            contentPadding = VedaSpacingInstance.cardPadding
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.md)
+            ) {
+                // Summary Row 1: Session Overview (RESPONSIVE VERTICAL COLUMNS PREVENT SQUEEZED TIME STRING)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(VedaShapesInstance.small)
+                            .background(VedaAccentSoft),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Schedule,
+                            contentDescription = "Session",
+                            tint = VedaPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Session Overview",
+                            style = VedaTheme.typography.caption,
+                            color = VedaMuted
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = activeSession?.title ?: nextSessionInfo?.title ?: "No session scheduled",
+                            style = VedaTheme.typography.body,
+                            fontWeight = FontWeight.Bold,
+                            color = VedaInk
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = activeSession?.let { "${it.startTimeText} – ${it.endTimeText}" }
+                                ?: nextSessionInfo?.timeRangeText
+                                ?: "",
+                            style = VedaTheme.typography.caption,
+                            fontWeight = FontWeight.SemiBold,
+                            color = VedaPrimary
+                        )
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(VedaDivider)
+                )
+
+                // Summary Row 2: Allocation
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(VedaShapesInstance.small)
+                                .background(VedaAccentSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.CorporateFare,
+                                contentDescription = "Allocation",
+                                tint = VedaPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
+                        Column {
+                            Text(
+                                text = "Hostel Allocation",
+                                style = VedaTheme.typography.caption,
+                                color = VedaMuted
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (student.hostelName.isNotBlank()) student.hostelName else "Hostel Residence",
+                                style = VedaTheme.typography.body,
+                                fontWeight = FontWeight.Bold,
+                                color = VedaInk
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
+                    Text(
+                        text = if (student.roomNumber.isNotBlank()) "Room ${student.roomNumber}" else "Allocated",
+                        style = VedaTheme.typography.body,
+                        fontWeight = FontWeight.Bold,
+                        color = VedaInk
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(VedaDivider)
+                )
+
+                // Summary Row 3: Notices Status
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(VedaShapesInstance.small)
+                                .background(VedaAccentSoft),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Notifications,
+                                contentDescription = "Notices",
+                                tint = VedaPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
+                        Column {
+                            Text(
+                                text = "Campus Community",
+                                style = VedaTheme.typography.caption,
+                                color = VedaMuted
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (unreadNoticesCount > 0) "$unreadNoticesCount unread notice${if (unreadNoticesCount > 1) "s" else ""}" else "All notices read",
+                                style = VedaTheme.typography.body,
+                                fontWeight = FontWeight.Bold,
+                                color = VedaInk
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
+                    Text(
+                        text = if (unreadNoticesCount > 0) "New updates" else "Up to date",
+                        style = VedaTheme.typography.caption,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (unreadNoticesCount > 0) VedaPrimary else VedaMuted
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))

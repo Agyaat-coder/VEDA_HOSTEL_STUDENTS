@@ -93,7 +93,7 @@ fun AboutVedaScreen(
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
         Text(
-            text = "VEDA Hostel Students",
+            text = "Veda Smart Student",
             style = VedaTheme.typography.screenTitle,
             fontWeight = FontWeight.Bold,
             color = VedaInk
@@ -130,7 +130,7 @@ fun AboutVedaScreen(
                 )
                 Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
                 Text(
-                    text = "VEDA Hostel Students is the official student-side companion application designed to streamline daily hostel attendance, warden broadcasts, notices, mess menus, and hostel information.",
+                    text = "Veda Smart Student is the official student-side companion application designed to streamline daily hostel attendance, warden broadcasts, notices, mess menus, and hostel information.",
                     style = VedaTheme.typography.bodySecondary,
                     color = VedaMuted,
                     textAlign = TextAlign.Center

@@ -42,7 +42,7 @@ import com.veda.vedahostelstudents.ui.theme.VedaTextPrimary
 @Composable
 fun AttendanceSuccessScreen(
     sessionTitle: String = "Morning Attendance",
-    dateTimeText: String = "2 Oct 2026 • 07:42 AM",
+    dateTimeText: String = "",
     onViewInActivity: () -> Unit,
     onBackToHome: () -> Unit
 ) {
