@@ -151,23 +151,6 @@ fun TodayScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf(
-                Triple("Report a problem", Icons.Filled.Build, onReportProblemClick),
-                Triple("Send feedback", Icons.Filled.Feedback, onSendFeedbackClick)
-            ).forEach { (label, icon, open) ->
-                Surface(onClick = open, color = VedaAccentSoft, shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.weight(1f).fillMaxHeight()) {
-                    Row(Modifier.heightIn(min = 60.dp).padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(icon, null, tint = VedaPrimary, modifier = Modifier.size(20.dp))
-                        Text(label, color = VedaInk, fontSize = 14.sp, lineHeight = 18.sp,
-                            fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-        }
         val category = when (hourOfDay) {
             in 4..10 -> "Breakfast"
             in 11..14 -> "Lunch"
@@ -196,6 +179,23 @@ fun TodayScreen(
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(icon, null, tint = VedaPrimary, modifier = Modifier.size(21.dp))
                         Text(title, color = VedaInk, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(
+                Triple("Report a problem", Icons.Filled.Build, onReportProblemClick),
+                Triple("Send feedback", Icons.Filled.Feedback, onSendFeedbackClick)
+            ).forEach { (label, icon, open) ->
+                Surface(onClick = open, color = VedaAccentSoft, shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Row(Modifier.heightIn(min = 60.dp).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(icon, null, tint = VedaPrimary, modifier = Modifier.size(20.dp))
+                        Text(label, color = VedaInk, fontSize = 14.sp, lineHeight = 18.sp,
+                            fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
