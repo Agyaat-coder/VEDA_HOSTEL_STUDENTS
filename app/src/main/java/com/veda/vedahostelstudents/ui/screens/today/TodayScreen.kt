@@ -6,6 +6,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Hotel
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Feedback
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
@@ -43,6 +45,8 @@ fun TodayScreen(
     onMessMenuClick: () -> Unit,
     onContactsClick: () -> Unit = {},
     onHostelInfoClick: () -> Unit,
+    onReportProblemClick: () -> Unit,
+    onSendFeedbackClick: () -> Unit,
     menu: MessDayMenu? = null,
     latest: Notice? = null
 ) {
@@ -143,6 +147,23 @@ fun TodayScreen(
                             Text(if (isMarkingAttendance && markingStatus == AttendanceStatus.ABSENT)
                                 "Saving…" else "Mark absent", color = Color.White)
                         }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(
+                Triple("Report a problem", Icons.Filled.Build, onReportProblemClick),
+                Triple("Send feedback", Icons.Filled.Feedback, onSendFeedbackClick)
+            ).forEach { (label, icon, open) ->
+                Surface(onClick = open, color = VedaAccentSoft, shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight()) {
+                    Row(Modifier.heightIn(min = 60.dp).padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(icon, null, tint = VedaPrimary, modifier = Modifier.size(20.dp))
+                        Text(label, color = VedaInk, fontSize = 14.sp, lineHeight = 18.sp,
+                            fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -260,6 +281,8 @@ fun TodayScreenPreview() {
             onNoticesClick = {},
             onMessMenuClick = {},
             onContactsClick = {},
+            onReportProblemClick = {},
+            onSendFeedbackClick = {},
             onHostelInfoClick = {}
         )
     }

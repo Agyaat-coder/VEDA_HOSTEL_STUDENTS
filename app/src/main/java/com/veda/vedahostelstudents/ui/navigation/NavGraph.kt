@@ -309,6 +309,8 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                         when (BottomTab.entries[page]) {
                             BottomTab.TODAY -> {
                                 TodayScreen(
+                                    onReportProblemClick = { navController.navigate(Screen.ReportProblem.route) { launchSingleTop = true } },
+                                    onSendFeedbackClick = { navController.navigate(Screen.SendFeedback.route) { launchSingleTop = true } },
                                     menu = messMenu,
                                     latest = notices.filter { it.isActive }.maxByOrNull { it.createdAt?.time ?: 0L },
                                     student = student,
