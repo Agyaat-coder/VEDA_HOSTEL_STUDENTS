@@ -4,7 +4,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.NotificationsNone
-import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.Contacts
+import androidx.compose.material.icons.filled.Hotel
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -59,19 +62,9 @@ fun TodayScreen(
     val firstName = student.fullName.trim().split("\\s+".toRegex()).firstOrNull()?.takeIf { it.isNotBlank() }
         ?: student.name.trim().split("\\s+".toRegex()).firstOrNull()?.takeIf { it.isNotBlank() }
 
-    val greetingText = if (firstName.isNullOrBlank()) {
-        "Welcome"
-    } else {
-        "$firstName"
-    }
-
-    val roomHostelText = if (student.roomNumber.isNotBlank() && student.hostelName.isNotBlank()) {
-        "${student.hostelName} · Room ${student.roomNumber}"
-    } else if (student.hostelName.isNotBlank()) {
-        student.hostelName
-    } else {
-        "Hostel Student"
-    }
+    val greeting = firstName?.let { "$greetingPrefix $it" } ?: greetingPrefix.removeSuffix(",")
+    val location = listOfNotNull(student.hostelName.takeIf { it.isNotBlank() },
+        student.roomNumber.takeIf { it.isNotBlank() }?.let { "Room $it" }).joinToString(" · ")
     Column(Modifier.fillMaxSize().background(VedaCanvas).verticalScroll(rememberScrollState())
         .padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         PremiumBrand {
@@ -83,47 +76,73 @@ fun TodayScreen(
                 }
             }
         }
-        Column(Modifier.padding(horizontal = 6.dp)) {
-            Text(greetingPrefix, color = VedaInk, fontSize = 18.sp)
-            Text(greetingText, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-                color = VedaInk, fontSize = 36.sp, lineHeight = 42.sp)
-            Text(roomHostelText, color = VedaMuted, fontSize = 15.sp)
+        Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(greeting, color = VedaInk, fontWeight = FontWeight.SemiBold,
+                fontSize = 26.sp, lineHeight = 32.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (location.isNotBlank()) Text(location, color = VedaMuted, fontSize = 15.sp)
         }
-        val title = activeSession?.title ?: nextSessionInfo?.title ?: "Attendance"
         val time = activeSession?.let { "${it.startTimeText} – ${it.endTimeText}" }
             ?: nextSessionInfo?.timeRangeText.orEmpty()
-        PremiumSession(title.lowercase().replaceFirstChar { it.uppercase() }, time, activeSession != null) {
-            when {
-                activeSession == null -> Text(if (nextSessionInfo == null) "No open session" else "Upcoming session")
-                hasMarkedCurrentSession -> {
-                    Text(when (currentSessionRecord?.status) {
-                        AttendanceStatus.PRESENT -> "Recorded as present"
-                        AttendanceStatus.ABSENT -> "Recorded as absent"
-                        else -> "Attendance recorded"
-                    }, fontWeight = FontWeight.Bold)
-                    Text(listOfNotNull(currentSessionRecord?.timeText, "Attendance cannot be edited.")
-                        .filter { it.isNotBlank() }.joinToString(" · "), fontSize = 14.sp)
+        val tomorrow = nextSessionInfo?.title?.contains("(Tomorrow)", ignoreCase = true) == true
+        val label = when {
+            activeSession != null && hasMarkedCurrentSession -> "Recorded"
+            activeSession != null -> "Open now"
+            nextSessionInfo == null -> "No open session"
+            tomorrow -> "Tomorrow"
+            else -> "Later today"
+        }
+        val sessionTitle = when (activeSession?.sessionType ?: nextSessionInfo?.sessionType) {
+            AttendanceSessionType.MORNING -> "Morning attendance"
+            AttendanceSessionType.EVENING -> "Evening attendance"
+            else -> "Attendance"
+        }
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+            color = Color(0xFF101451), contentColor = Color.White) {
+            Column(Modifier.padding(18.dp)) {
+                Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = .12f)) {
+                    Text(label, Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        color = if (activeSession != null) Color(0xFFACFFDC) else Color(0xFFE0E6FF),
+                        fontWeight = FontWeight.Medium, fontSize = 13.sp)
                 }
-                else -> {
-                    PremiumAction(if (isMarkingAttendance && markingStatus == AttendanceStatus.PRESENT)
-                        "Saving…" else "Mark present", !isMarkingAttendance) {
-                        if (isMarkingAttendance) return@PremiumAction
-                        isMarkingAttendance = true
-                        markingStatus = AttendanceStatus.PRESENT
-                        scope.launch {
-                            val result = StudentAttendanceRepository.markAttendance(context, AttendanceStatus.PRESENT)
-                            isMarkingAttendance = false
-                            result.onSuccess {
-                                Toast.makeText(context, "Attendance Marked: PRESENT", Toast.LENGTH_SHORT).show()
-                            }.onFailure { err ->
-                                Toast.makeText(context, err.message ?: "Failed to mark attendance", Toast.LENGTH_LONG).show()
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(sessionTitle, Modifier.weight(1.15f), fontFamily = FontFamily.Serif,
+                        fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp)
+                    Image(painterResource(R.drawable.veda_facade), null, Modifier.weight(1f).height(90.dp))
+                }
+                if (time.isNotBlank()) Text(time, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                if (activeSession != null) Spacer(Modifier.height(16.dp))
+                when {
+                    activeSession == null -> Unit
+                    hasMarkedCurrentSession -> {
+                        Text(when (currentSessionRecord?.status) {
+                            AttendanceStatus.PRESENT -> "Recorded as present"
+                            AttendanceStatus.ABSENT -> "Recorded as absent"
+                            else -> "Attendance recorded"
+                        }, fontWeight = FontWeight.Bold)
+                        Text(listOfNotNull(currentSessionRecord?.timeText, "Attendance cannot be edited.")
+                            .filter { it.isNotBlank() }.joinToString(" · "), fontSize = 14.sp)
+                    }
+                    else -> {
+                        PremiumAction(if (isMarkingAttendance && markingStatus == AttendanceStatus.PRESENT)
+                            "Saving…" else "Mark present", !isMarkingAttendance) {
+                            if (isMarkingAttendance) return@PremiumAction
+                            isMarkingAttendance = true
+                            markingStatus = AttendanceStatus.PRESENT
+                            scope.launch {
+                                val result = StudentAttendanceRepository.markAttendance(context, AttendanceStatus.PRESENT)
+                                isMarkingAttendance = false
+                                result.onSuccess {
+                                    Toast.makeText(context, "Attendance Marked: PRESENT", Toast.LENGTH_SHORT).show()
+                                }.onFailure { err ->
+                                    Toast.makeText(context, err.message ?: "Failed to mark attendance", Toast.LENGTH_LONG).show()
+                                }
                             }
                         }
-                    }
-                    TextButton(onClick = { showConfirmAbsentDialog = true }, enabled = !isMarkingAttendance,
-                        modifier = Modifier.fillMaxWidth()) {
-                        Text(if (isMarkingAttendance && markingStatus == AttendanceStatus.ABSENT)
-                            "Saving…" else "Mark absent", color = Color.White)
+                        TextButton(onClick = { showConfirmAbsentDialog = true }, enabled = !isMarkingAttendance,
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text(if (isMarkingAttendance && markingStatus == AttendanceStatus.ABSENT)
+                                "Saving…" else "Mark absent", color = Color.White)
+                        }
                     }
                 }
             }
@@ -135,24 +154,30 @@ fun TodayScreen(
             else -> "Dinner"
         }
         val meal = menu?.takeIf { it.isPublished }?.meals?.find { it.category.equals(category, true) }
-        PremiumGroup(if (hourOfDay >= 17) "This evening" else "Today") {
-            PremiumRow(category, meal?.items?.joinToString()?.ifBlank { "View mess menu" } ?: "View mess menu",
-                meal?.timeText.orEmpty(), leading = {
-                    if (category == "Dinner" && meal != null) {
-                        Image(painterResource(R.drawable.veda_dinner), null, Modifier.size(62.dp))
-                    } else {
-                        Icon(Icons.Filled.Restaurant, null, Modifier.width(62.dp), tint = VedaPrimary)
-                    }
-                }, action = onMessMenuClick)
-            HorizontalDivider()
-            PremiumRow("Latest notice", latest?.title?.ifBlank { "View notices" } ?: "View notices",
-                latest?.dateText.orEmpty(), leading = {
-                    Icon(Icons.Filled.NotificationsNone, null, Modifier.width(62.dp), tint = VedaPrimary)
-                }, action = onNoticesClick)
+        val dishes = meal?.items?.filter { it.isNotBlank() }?.joinToString().orEmpty()
+        Text(if (hourOfDay >= 17) "This evening" else "Today", style = VedaTheme.typography.sectionTitle,
+            color = VedaInk, modifier = Modifier.padding(start = 4.dp))
+        HomeUpdate(if (dishes.isBlank()) "Mess menu" else category, dishes.ifBlank { "View weekly menu" },
+            meal?.timeText.orEmpty(), onMessMenuClick) {
+            Image(painterResource(R.drawable.veda_dinner), null, Modifier.size(56.dp))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            TextButton(onClick = onContactsClick) { Text("Contacts") }
-            TextButton(onClick = onHostelInfoClick) { Text("Hostel details") }
+        HomeUpdate("Latest notice", latest?.title?.ifBlank { "View notices" } ?: "View notices",
+            latest?.dateText.orEmpty(), onNoticesClick) {
+            Icon(Icons.Filled.NotificationsNone, null, tint = VedaPrimary, modifier = Modifier.size(26.dp))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            listOf(Triple("Contacts", Icons.Filled.Contacts, onContactsClick),
+                Triple("Hostel details", Icons.Filled.Hotel, onHostelInfoClick)).forEach { (title, icon, go) ->
+                Surface(onClick = go, modifier = Modifier.weight(1f), shape = RoundedCornerShape(18.dp),
+                    color = VedaSurface) {
+                    Row(Modifier.heightIn(min = 64.dp).padding(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, null, tint = VedaPrimary, modifier = Modifier.size(21.dp))
+                        Text(title, color = VedaInk, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                    }
+                }
+            }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -237,5 +262,24 @@ fun TodayScreenPreview() {
             onContactsClick = {},
             onHostelInfoClick = {}
         )
+    }
+}
+
+@Composable
+private fun HomeUpdate(label: String, title: String, detail: String, open: () -> Unit,
+    art: @Composable () -> Unit) {
+    Surface(onClick = open, shape = RoundedCornerShape(20.dp), color = VedaSurface) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(56.dp).background(VedaAccentSoft, RoundedCornerShape(16.dp)),
+                contentAlignment = Alignment.Center) { art() }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(label, color = VedaMuted, fontSize = 13.sp)
+                Text(title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = VedaInk,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (detail.isNotBlank()) Text(detail, color = VedaMuted, fontSize = 13.sp)
+            }
+            Text("›", fontSize = 23.sp, color = VedaMuted)
+        }
     }
 }
