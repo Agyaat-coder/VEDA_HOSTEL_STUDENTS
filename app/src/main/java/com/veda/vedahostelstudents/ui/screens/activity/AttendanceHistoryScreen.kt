@@ -41,7 +41,7 @@ fun AttendanceHistoryScreen(
     onBack: () -> Unit
 ) {
     val filters = remember { listOf("All", "Morning", "Evening") }
-    var selectedFilterIndex by remember { mutableStateOf(0) }
+    var selectedFilterIndex by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
     val filteredList = when (selectedFilterIndex) {
         1 -> attendanceHistory.filter { it.sessionType == AttendanceSessionType.MORNING }

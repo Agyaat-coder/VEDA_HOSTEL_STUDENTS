@@ -100,7 +100,7 @@ fun HostelScreen(
         when {
             // STATE 1: LOADING
             isLoading && hostelInfo.name.isBlank() && student.hostelName.isBlank() -> {
-                VedaLoadingState(message = "Loading hostel information...")
+                com.veda.vedahostelstudents.ui.components.LoadingRows("Loading hostel information")
             }
 
             // STATE 2: ERROR

@@ -1,4 +1,6 @@
 package com.veda.vedahostelstudents.ui.screens.activity
+import com.veda.vedahostelstudents.data.repository.StudentAttendanceRepository
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +52,7 @@ import com.veda.vedahostelstudents.ui.theme.VedaSurface
 import com.veda.vedahostelstudents.ui.theme.VedaTheme
 
 @Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 fun ActivityScreen(
     attendanceHistory: List<AttendanceRecord>,
     isLoading: Boolean = false,
@@ -57,7 +60,7 @@ fun ActivityScreen(
     onViewAllAttendance: () -> Unit = {}
 ) {
     val filters = remember { listOf("All", "Morning", "Evening") }
-    var selectedFilterIndex by remember { mutableStateOf(0) }
+    var selectedFilterIndex by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
 
     val filteredList = when (selectedFilterIndex) {
         1 -> attendanceHistory.filter { it.sessionType == AttendanceSessionType.MORNING }
@@ -98,57 +101,69 @@ fun ActivityScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
-        when {
-            // STATE 1: LOADING
-            isLoading && attendanceHistory.isEmpty() -> {
-                VedaLoadingState(message = "Loading attendance journal...")
+        if (errorMessage != null && attendanceHistory.isNotEmpty()) {
+            androidx.compose.material3.TextButton(onClick = StudentAttendanceRepository::retryHistory) {
+                Text("Refresh failed · Retry")
             }
+        }
+        PullToRefreshBox(
+            isRefreshing = isLoading && attendanceHistory.isNotEmpty(),
+            onRefresh = StudentAttendanceRepository::retryHistory,
+            modifier = Modifier.fillMaxWidth().weight(1f)
+        ) {
+            when {
+                // STATE 1: LOADING
+                isLoading && attendanceHistory.isEmpty() -> {
+                    com.veda.vedahostelstudents.ui.components.LoadingRows("Loading attendance journal")
+                }
 
-            // STATE 2: ERROR
-            errorMessage != null && attendanceHistory.isEmpty() -> {
-                VedaErrorState(
-                    title = "Let's try that again",
-                    message = errorMessage
-                )
-            }
+                // STATE 2: ERROR
+                errorMessage != null && attendanceHistory.isEmpty() -> {
+                    VedaErrorState(
+                        title = "Let's try that again",
+                        message = errorMessage,
+                        onRetryClick = StudentAttendanceRepository::retryHistory
+                    )
+                }
 
-            // STATE 3: EMPTY JOURNAL
-            filteredList.isEmpty() -> {
-                VedaEmptyState(
-                    title = if (attendanceHistory.isEmpty()) "No attendance yet" else "No ${filters[selectedFilterIndex].lowercase()} records",
-                    message = if (attendanceHistory.isEmpty()) "Your first recorded session will appear here." else "Select All to see your other sessions.",
-                    icon = Icons.AutoMirrored.Filled.EventNote
-                )
-            }
+                // STATE 3: EMPTY JOURNAL
+                filteredList.isEmpty() -> {
+                    VedaEmptyState(
+                        title = if (attendanceHistory.isEmpty()) "No attendance yet" else "No ${filters[selectedFilterIndex].lowercase()} records",
+                        message = if (attendanceHistory.isEmpty()) "Your first recorded session will appear here." else "Select All to see your other sessions.",
+                        icon = Icons.AutoMirrored.Filled.EventNote
+                    )
+                }
 
-            // STATE 4: ATTENDANCE TIMELINE JOURNAL (COMPACT COMPOSITION)
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
-                ) {
-                    item {
-                        val present = filteredList.count { it.status == com.veda.vedahostelstudents.data.model.AttendanceStatus.PRESENT }
-                        val absent = filteredList.count { it.status == com.veda.vedahostelstudents.data.model.AttendanceStatus.ABSENT }
-                        androidx.compose.material3.Surface(
-                            shape = VedaShapesInstance.large,
-                            color = androidx.compose.ui.graphics.Color(0xFF101451),
-                            contentColor = androidx.compose.ui.graphics.Color.White
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                                Text("${filteredList.size} sessions", style = VedaTheme.typography.sectionTitle)
-                                Spacer(Modifier.height(6.dp))
-                                Text("$present present  ·  $absent absent  ·  ${filteredList.size - present - absent} unmarked",
-                                    style = VedaTheme.typography.bodySecondary)
+                // STATE 4: ATTENDANCE TIMELINE JOURNAL (COMPACT COMPOSITION)
+                else -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
+                    ) {
+                        item {
+                            val present = filteredList.count { it.status == com.veda.vedahostelstudents.data.model.AttendanceStatus.PRESENT }
+                            val absent = filteredList.count { it.status == com.veda.vedahostelstudents.data.model.AttendanceStatus.ABSENT }
+                            androidx.compose.material3.Surface(
+                                shape = VedaShapesInstance.large,
+                                color = androidx.compose.ui.graphics.Color(0xFF101451),
+                                contentColor = androidx.compose.ui.graphics.Color.White
+                            ) {
+                                Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                                    Text("${filteredList.size} sessions", style = VedaTheme.typography.sectionTitle)
+                                    Spacer(Modifier.height(6.dp))
+                                    Text("$present present  ·  $absent absent  ·  ${filteredList.size - present - absent} unmarked",
+                                        style = VedaTheme.typography.bodySecondary)
+                                }
                             }
                         }
-                    }
-                    items(filteredList, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
-                        VedaTimelineItem(record = record)
-                    }
-                    item {
-                        androidx.compose.material3.TextButton(onClick = onViewAllAttendance,
-                            modifier = Modifier.fillMaxWidth()) { Text("View full history") }
+                        items(filteredList, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
+                            VedaTimelineItem(record = record)
+                        }
+                        item {
+                            androidx.compose.material3.TextButton(onClick = onViewAllAttendance,
+                                modifier = Modifier.fillMaxWidth()) { Text("View full history") }
+                        }
                     }
                 }
             }

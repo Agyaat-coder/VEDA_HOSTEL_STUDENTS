@@ -151,6 +151,14 @@ object StudentAttendanceRepository {
         }
     }
 
+    fun retryHistory() {
+        if (HostelRepository.isHistoryLoading.value) return
+        val hostel = activeHistoryHostelId ?: return
+        val student = activeHistoryStudentId ?: return
+        stopAttendanceHistoryListener()
+        startAttendanceHistoryListener(hostel, student)
+    }
+
     fun startAttendanceHistoryListener(hostelId: String, studentId: String) {
         if (hostelId.isBlank() || studentId.isBlank()) return
         if (activeHistoryHostelId == hostelId && activeHistoryStudentId == studentId && historyListener != null) {
@@ -167,6 +175,7 @@ object StudentAttendanceRepository {
             .collection("attendanceRecords")
             .whereEqualTo("studentId", studentId)
             .addSnapshotListener { snapshot, error ->
+                if (activeHistoryHostelId != hostelId || activeHistoryStudentId != studentId) return@addSnapshotListener
                 if (error != null) {
                     if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                         cachedRawRecords = emptyList()

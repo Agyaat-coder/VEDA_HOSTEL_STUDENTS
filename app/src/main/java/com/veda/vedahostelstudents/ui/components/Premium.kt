@@ -1,4 +1,6 @@
 package com.veda.vedahostelstudents.ui.components
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import com.veda.vedahostelstudents.R
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -61,7 +63,9 @@ internal fun PremiumSession(title: String, time: String, live: Boolean,
 
 @Composable
 internal fun PremiumAction(label: String, enabled: Boolean = true, action: () -> Unit) {
-    Button(onClick = action, enabled = enabled, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+    val presses = remember { MutableInteractionSource() }
+    Button(onClick = action, interactionSource = presses, enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).pressMotion(presses),
         shape = RoundedCornerShape(15.dp),
         colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Indigo,
             disabledContainerColor = Color.White.copy(alpha = .8f), disabledContentColor = Indigo)) {

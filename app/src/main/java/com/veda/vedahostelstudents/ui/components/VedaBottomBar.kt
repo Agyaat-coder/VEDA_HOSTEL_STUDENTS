@@ -1,4 +1,7 @@
 package com.veda.vedahostelstudents.ui.components
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
@@ -70,7 +73,7 @@ fun VedaBottomBar(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp),
+                .heightIn(min = 64.dp),
             shape = androidx.compose.ui.graphics.RectangleShape,
             color = VedaSurface,
             border = androidx.compose.foundation.BorderStroke(1.dp, VedaBorder),
@@ -95,7 +98,7 @@ fun VedaBottomBar(
                             .defaultMinSize(minHeight = 52.dp, minWidth = 64.dp)
                             .clip(VedaShapesInstance.medium)
                             .weight(1f)
-                            .clickable(
+                            .selectable(selected = isSelected, role = Role.Tab,
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) { onTabSelected(tab) }
@@ -108,7 +111,7 @@ fun VedaBottomBar(
                         ) {
                             Icon(
                                 imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                contentDescription = tab.label,
+                                contentDescription = null,
                                 tint = contentColor,
                                 modifier = Modifier.size(22.dp)
                             )

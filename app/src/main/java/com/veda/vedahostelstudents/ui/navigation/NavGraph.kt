@@ -1,7 +1,10 @@
 package com.veda.vedahostelstudents.ui.navigation
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.veda.vedahostelstudents.ui.components.OfflineStatus
+import com.veda.vedahostelstudents.ui.components.rememberTabFeedback
+import androidx.compose.foundation.layout.Column
 
 import android.app.Activity
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -103,6 +106,15 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
     val unreadNoticesCount = notices.count { it.isUnread }
 
+    // Re-evaluate local session boundaries even when the schedule document is unchanged.
+    LaunchedEffect(student.isActivated, attendanceSchedule) {
+        if (!student.isActivated || !attendanceSchedule.isConfigured) return@LaunchedEffect
+        while (HostelRepository.attendanceSchedule.value == attendanceSchedule) {
+            HostelRepository.recalculateActiveSessionState(attendanceSchedule)
+            kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+        }
+    }
+
     val rawNotifType = initialIntent?.getStringExtra("notification_type") ?: initialIntent?.getStringExtra("type") ?: ""
     val notifType = when {
         rawNotifType.equals("ATTENDANCE", ignoreCase = true) || rawNotifType.equals("ATTENDANCE_REMINDER", ignoreCase = true) -> "ATTENDANCE_REMINDER"
@@ -112,22 +124,29 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     }
     val noticeId = initialIntent?.getStringExtra("notice_id") ?: initialIntent?.getStringExtra("noticeId")
 
-    LaunchedEffect(initialIntent, student.isActivated) {
-        if (notifType.isNotBlank() && student.isActivated) {
-            val currentRoute = navController.currentDestination?.route
-            if (currentRoute == Screen.Splash.route) return@LaunchedEffect
-            if (!noticeId.isNullOrBlank()) {
-                HostelRepository.markNoticeRead(noticeId)
+    val entry by navController.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    var handled by remember(initialIntent) { mutableStateOf(false) }
+    var showToday by remember { mutableStateOf(false) }
+    var requestedNotice by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(initialIntent, route, student.isActivated, student.hostelId) {
+        if (handled || notifType.isBlank() || !student.isActivated || route == null ||
+            route == Screen.Splash.route || FirebaseAuth.getInstance().currentUser?.isAnonymous != false
+        ) return@LaunchedEffect
+        val expectedHostel = initialIntent?.getStringExtra("hostel_id") ?: initialIntent?.getStringExtra("hostelId")
+        if (!expectedHostel.isNullOrBlank() && student.hostelId.isBlank()) return@LaunchedEffect
+        handled = true
+        initialIntent?.removeExtra("notification_type")
+        initialIntent?.removeExtra("type")
+        if (!expectedHostel.isNullOrBlank() && student.hostelId != expectedHostel) return@LaunchedEffect
+        when (notifType) {
+            "HOSTEL_NOTICE", "IMPORTANT_ANNOUNCEMENT" -> {
+                requestedNotice = noticeId
+                navController.navigate(Screen.HostelNotices.route) { launchSingleTop = true }
             }
-            if (notifType == "HOSTEL_NOTICE" || notifType == "IMPORTANT_ANNOUNCEMENT") {
-                navController.navigate(Screen.MainContainer.route) {
-                    popUpTo(Screen.Splash.route) { inclusive = true }
-                }
-                navController.navigate(Screen.HostelNotices.route)
-            } else if (notifType == "ATTENDANCE_REMINDER") {
-                navController.navigate(Screen.MainContainer.route) {
-                    popUpTo(Screen.Splash.route) { inclusive = true }
-                }
+            "ATTENDANCE_REMINDER" -> {
+                showToday = true
+                if (route != Screen.MainContainer.route) navController.navigate(Screen.MainContainer.route)
             }
         }
     }
@@ -154,12 +173,6 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                         } else if (student.isActivated) {
                             navController.navigate(Screen.MainContainer.route) {
                                 popUpTo(Screen.Splash.route) { inclusive = true }
-                            }
-                            if (notifType == "HOSTEL_NOTICE" || notifType == "IMPORTANT_ANNOUNCEMENT") {
-                                if (!noticeId.isNullOrBlank()) {
-                                    HostelRepository.markNoticeRead(noticeId)
-                                }
-                                navController.navigate(Screen.HostelNotices.route)
                             }
                         } else if (user.isAnonymous) {
                             navController.navigate(Screen.Onboarding.route) {
@@ -265,9 +278,16 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Main Dashboard Container with Bottom Navigation Bar & Deterministic Page State (TODAY, ACTIVITY, HOSTEL, ME)
         composable(Screen.MainContainer.route) {
+            val tabFeedback = rememberTabFeedback()
             val pagerState = rememberPagerState(initialPage = 0) { BottomTab.entries.size }
             var showExitDialog by remember { mutableStateOf(false) }
 
+            LaunchedEffect(showToday) {
+                if (showToday) {
+                    pagerState.scrollToPage(BottomTab.TODAY.ordinal)
+                    showToday = false
+                }
+            }
             val currentTab = BottomTab.entries.getOrElse(pagerState.currentPage) { BottomTab.TODAY }
 
             // BackHandler 1: If current primary tab is NOT TODAY (i.e. ACTIVITY, HOSTEL, or ME), Back moves directly to TODAY!
@@ -284,14 +304,18 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
             Scaffold(
                 bottomBar = {
-                    VedaBottomBar(
-                        currentTab = currentTab,
-                        onTabSelected = { tab ->
-                            scope.launch {
-                                pagerState.scrollToPage(tab.ordinal)
+                    Column {
+                        OfflineStatus()
+                        VedaBottomBar(
+                            currentTab = currentTab,
+                            onTabSelected = { tab ->
+                                if (tab != currentTab) tabFeedback()
+                                scope.launch {
+                                    pagerState.animateScrollToPage(tab.ordinal)
+                                }
                             }
-                        }
-                    )
+                        )
+                    }
                 },
                 contentWindowInsets = WindowInsets.statusBars
             ) { innerPadding ->
@@ -331,7 +355,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                                     },
                                     onHostelInfoClick = {
                                         scope.launch {
-                                            pagerState.scrollToPage(BottomTab.HOSTEL.ordinal)
+                                            pagerState.animateScrollToPage(BottomTab.HOSTEL.ordinal)
                                         }
                                     }
                                 )
@@ -434,28 +458,33 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
             if (session != null) {
                 var saving by remember(session.id) { mutableStateOf(false) }
-                MarkAttendanceScreen(
-                    saving = saving,
-                    session = session,
-                    onBack = { navController.popBackStack() },
-                    onMarkAttendance = submit@{ status ->
-                        if (saving) return@submit
-                        saving = true
-                        scope.launch {
-                            val res = StudentAttendanceRepository.markAttendance(context, status)
-                            saving = false
-                            res.onSuccess {
-                                if (navController.currentDestination?.route != Screen.MarkAttendance.route) return@onSuccess
-                                receipt = arrayListOf(status.name, session.title, session.dateText, session.id)
-                                navController.navigate(Screen.AttendanceSuccess.route) {
-                                    popUpTo(Screen.MarkAttendance.route) { inclusive = true }
+                val messages = remember { androidx.compose.material3.SnackbarHostState() }
+                Box(Modifier.fillMaxSize()) {
+                    MarkAttendanceScreen(
+                        saving = saving,
+                        session = session,
+                        onBack = { navController.popBackStack() },
+                        onMarkAttendance = submit@{ status ->
+                            if (saving) return@submit
+                            saving = true
+                            scope.launch {
+                                val res = StudentAttendanceRepository.markAttendance(context, status)
+                                saving = false
+                                res.onSuccess {
+                                    if (navController.currentDestination?.route != Screen.MarkAttendance.route) return@onSuccess
+                                    receipt = arrayListOf(status.name, session.title, session.dateText, session.id)
+                                    navController.navigate(Screen.AttendanceSuccess.route) {
+                                        popUpTo(Screen.MarkAttendance.route) { inclusive = true }
+                                    }
+                                }.onFailure { err ->
+                                    messages.showSnackbar(err.message ?: "Couldn’t save attendance. Please try again.")
                                 }
-                            }.onFailure { err ->
-                                Toast.makeText(context, err.message ?: "Failed to mark attendance", Toast.LENGTH_LONG).show()
                             }
                         }
-                    }
-                )
+                    )
+                    androidx.compose.material3.SnackbarHost(messages,
+                        Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = VedaSpacingInstance.lg))
+                }
             } else {
                 LaunchedEffect(Unit) {
                     navController.popBackStack()
@@ -502,7 +531,11 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Hostel Notices Screen
         composable(Screen.HostelNotices.route) {
+            val loading by HostelRepository.isNoticesLoading.collectAsState()
             HostelNoticesScreen(
+                requestedId = requestedNotice,
+                loading = loading,
+                onHandled = { requestedNotice = null },
                 notices = notices,
                 onNoticeClick = { notice ->
                     HostelRepository.markNoticeRead(notice.id)

@@ -52,12 +52,12 @@ fun SplashScreen(
     var startAnimation by remember { mutableStateOf(false) }
     val scaleAnim by animateFloatAsState(
         targetValue = if (startAnimation) 1f else 0.8f,
-        animationSpec = tween(1000, easing = FastOutSlowInEasing),
+        animationSpec = tween(350, easing = FastOutSlowInEasing),
         label = "scale"
     )
     val alphaAnim by animateFloatAsState(
         targetValue = if (startAnimation) 1f else 0f,
-        animationSpec = tween(1000),
+        animationSpec = tween(350),
         label = "alpha"
     )
 
@@ -65,7 +65,7 @@ fun SplashScreen(
         startAnimation = true
         HostelRepository.init(context)
         StudentActivationRepository.checkExistingStudentSession(context)
-        delay(1200)
+        delay(350)
         onNavigateNext()
     }
 
@@ -96,7 +96,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
             Text(
-                text = "VEDA SMART STUDENT",
+                text = "VEDA Smart Student",
                 style = VedaTheme.typography.display,
                 color = VedaInk,
                 textAlign = TextAlign.Center
@@ -105,7 +105,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(2.dp))
 
             Text(
-                text = "CAMPUS PULSE",
+                text = "Hostel attendance",
                 style = VedaTheme.typography.caption,
                 color = VedaPrimary,
                 textAlign = TextAlign.Center
@@ -114,7 +114,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
             Text(
-                text = "Your daily check-in, reimagined.",
+                text = "Attendance, meals and notices",
                 style = VedaTheme.typography.bodySecondary,
                 color = VedaMuted,
                 textAlign = TextAlign.Center

@@ -1,4 +1,6 @@
 package com.veda.vedahostelstudents.ui.theme
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -82,13 +84,24 @@ fun VEDAHOSTELSTUDENTSTheme(
     }
 
     CompositionLocalProvider(
-        LocalVedaColors provides vedaColors,
+        LocalVedaColors provides vedaColors.copy(
+                canvas = animateColorAsState(vedaColors.canvas, tween(160), label = "canvas").value,
+                surface = animateColorAsState(vedaColors.surface, tween(160), label = "surface").value,
+                raised = animateColorAsState(vedaColors.raised, tween(160), label = "raised").value,
+                ink = animateColorAsState(vedaColors.ink, tween(160), label = "ink").value,
+                muted = animateColorAsState(vedaColors.muted, tween(160), label = "muted").value,
+            ),
         LocalVedaTypography provides VedaTypographyInstance,
         LocalVedaSpacing provides VedaSpacingInstance,
         LocalVedaShapes provides VedaShapesInstance
     ) {
         MaterialTheme(
-            colorScheme = materialColorScheme,
+            colorScheme = materialColorScheme.copy(
+                background = animateColorAsState(materialColorScheme.background, tween(160), label = "background").value,
+                surface = animateColorAsState(materialColorScheme.surface, tween(160), label = "surface").value,
+                onSurface = animateColorAsState(materialColorScheme.onSurface, tween(160), label = "onSurface").value,
+                onBackground = animateColorAsState(materialColorScheme.onBackground, tween(160), label = "onBackground").value,
+            ),
             typography = Typography,
             shapes = MaterialShapes,
             content = content

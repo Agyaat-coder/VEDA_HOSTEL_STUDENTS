@@ -1,5 +1,8 @@
 package com.veda.vedahostelstudents.ui.screens.today
-import android.widget.Toast
+import androidx.compose.animation.core.*
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -54,9 +57,38 @@ fun TodayScreen(
     val scope = rememberCoroutineScope()
     var isMarkingAttendance by remember { mutableStateOf(false) }
     var markingStatus by remember { mutableStateOf<AttendanceStatus?>(null) }
-    var showConfirmAbsentDialog by remember { mutableStateOf(false) }
+    var showConfirmAbsentDialog by remember(activeSession?.id) { mutableStateOf(false) }
 
-    val hourOfDay = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).get(Calendar.HOUR_OF_DAY)
+    val view = LocalView.current
+    var justSaved by remember(activeSession?.id) { mutableStateOf<AttendanceStatus?>(null) }
+    var failure by remember(activeSession?.id) { mutableStateOf<String?>(null) }
+    val recorded = hasMarkedCurrentSession || justSaved != null
+    val status = currentSessionRecord?.status ?: justSaved
+    fun submit(choice: AttendanceStatus) {
+        if (activeSession == null || isMarkingAttendance || recorded) return
+        isMarkingAttendance = true
+        markingStatus = choice
+        failure = null
+        scope.launch {
+            try {
+                StudentAttendanceRepository.markAttendance(context, choice).onSuccess {
+                    justSaved = choice
+                    view.performHapticFeedback(if (android.os.Build.VERSION.SDK_INT >= 30)
+                        android.view.HapticFeedbackConstants.CONFIRM else android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                }.onFailure {
+                    failure = it.message ?: "Couldn't save attendance. Please try again."
+                }
+            } finally {
+                isMarkingAttendance = false
+            }
+        }
+    }
+    val hourOfDay by produceState(Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).get(Calendar.HOUR_OF_DAY)) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000)
+            value = Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata")).get(Calendar.HOUR_OF_DAY)
+        }
+    }
     val greetingPrefix = when (hourOfDay) {
         in 4..11 -> "Good morning,"
         in 12..16 -> "Good afternoon,"
@@ -89,58 +121,77 @@ fun TodayScreen(
             ?: nextSessionInfo?.timeRangeText.orEmpty()
         val tomorrow = nextSessionInfo?.title?.contains("(Tomorrow)", ignoreCase = true) == true
         val label = when {
-            activeSession != null && hasMarkedCurrentSession -> "Recorded"
+            activeSession != null && recorded -> when (status) {
+                AttendanceStatus.PRESENT -> "Present"
+                AttendanceStatus.ABSENT -> "Absent"
+                else -> "Attendance saved"
+            }
             activeSession != null -> "Open now"
-            nextSessionInfo == null -> "No open session"
+            !schedule.isConfigured -> "No schedule yet"
+            nextSessionInfo == null -> "Closed"
             tomorrow -> "Tomorrow"
             else -> "Later today"
         }
+        val target = when {
+            activeSession != null && recorded && status == AttendanceStatus.PRESENT -> Color(0xFF075541)
+            activeSession != null && recorded && status == AttendanceStatus.ABSENT -> Color(0xFF68273E)
+            activeSession == null && nextSessionInfo == null -> Color(0xFF30394B)
+            else -> Color(0xFF101451)
+        }
+        val cardColor by androidx.compose.animation.animateColorAsState(target, tween(220), label = "Session state")
         val sessionTitle = when (activeSession?.sessionType ?: nextSessionInfo?.sessionType) {
             AttendanceSessionType.MORNING -> "Morning attendance"
             AttendanceSessionType.EVENING -> "Evening attendance"
             else -> "Attendance"
         }
         Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
-            color = Color(0xFF101451), contentColor = Color.White) {
+            color = cardColor, contentColor = Color.White) {
             Column(Modifier.padding(18.dp)) {
-                Surface(shape = RoundedCornerShape(50), color = Color.White.copy(alpha = .12f)) {
-                    Text(label, Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        color = if (activeSession != null) Color(0xFFACFFDC) else Color(0xFFE0E6FF),
-                        fontWeight = FontWeight.Medium, fontSize = 13.sp)
-                }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(sessionTitle, Modifier.weight(1.15f), fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold, fontSize = 22.sp, lineHeight = 26.sp)
-                    Image(painterResource(R.drawable.veda_facade), null, Modifier.weight(1f).height(90.dp))
-                }
-                if (time.isNotBlank()) Text(time, fontSize = 17.sp, fontWeight = FontWeight.Medium)
-                if (activeSession != null) Spacer(Modifier.height(16.dp))
-                when {
-                    activeSession == null -> Unit
-                    hasMarkedCurrentSession -> {
-                        Text(when (currentSessionRecord?.status) {
-                            AttendanceStatus.PRESENT -> "Recorded as present"
-                            AttendanceStatus.ABSENT -> "Recorded as absent"
-                            else -> "Attendance recorded"
-                        }, fontWeight = FontWeight.Bold)
-                        Text(listOfNotNull(currentSessionRecord?.timeText, "Attendance cannot be edited.")
-                            .filter { it.isNotBlank() }.joinToString(" · "), fontSize = 14.sp)
+                val compact = activeSession != null && recorded
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (compact) {
+                        val progress = remember(activeSession?.id) { Animatable(if (justSaved == null) 1f else 0f) }
+                        LaunchedEffect(progress) { progress.animateTo(1f, tween(250)) }
+                        Canvas(Modifier.size(26.dp)) {
+                            val p = progress.value
+                            val edge = size.minDimension
+                            val mid = androidx.compose.ui.geometry.Offset(edge * .38f, edge * .77f)
+                            val start = androidx.compose.ui.geometry.Offset(edge * .10f, edge * .49f)
+                            val end = androidx.compose.ui.geometry.Offset(edge * .91f, edge * .20f)
+                            drawLine(Color.White, start, start + (mid - start) * (p * 3).coerceAtMost(1f), edge * .11f)
+                            if (p > .33f) drawLine(Color.White, mid, mid + (end - mid) * ((p - .33f) / .67f), edge * .11f)
+                        }
+                    } else if (activeSession != null) {
+                        val glow = remember { Animatable(1f) }
+                        LaunchedEffect(Unit) {
+                            glow.animateTo(.5f, repeatable(4, tween(650), RepeatMode.Reverse))
+                        }
+                        Canvas(Modifier.size(9.dp)) { drawCircle(Color(0xFFA4F7D3), alpha = glow.value) }
                     }
-                    else -> {
+                    Text(label, Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        fontWeight = FontWeight.SemiBold, fontSize = if (compact) 20.sp else 15.sp)
+                }
+                if (compact) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(listOfNotNull(sessionTitle, currentSessionRecord?.timeText?.takeIf { it.isNotBlank() })
+                        .joinToString(" · "), fontSize = 15.sp)
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1.15f)) {
+                            Text(sessionTitle, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                                fontSize = 22.sp, lineHeight = 26.sp)
+                        }
+                        Image(painterResource(R.drawable.veda_facade), null, Modifier.weight(1f).height(90.dp))
+                    }
+                    if (time.isNotBlank()) Text(time, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                    if (activeSession != null) {
+                        Spacer(Modifier.height(12.dp))
+                        failure?.let { message ->
+                            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(bottom = 10.dp))
+                        }
                         PremiumAction(if (isMarkingAttendance && markingStatus == AttendanceStatus.PRESENT)
                             "Saving…" else "Mark present", !isMarkingAttendance) {
-                            if (isMarkingAttendance) return@PremiumAction
-                            isMarkingAttendance = true
-                            markingStatus = AttendanceStatus.PRESENT
-                            scope.launch {
-                                val result = StudentAttendanceRepository.markAttendance(context, AttendanceStatus.PRESENT)
-                                isMarkingAttendance = false
-                                result.onSuccess {
-                                    Toast.makeText(context, "Attendance Marked: PRESENT", Toast.LENGTH_SHORT).show()
-                                }.onFailure { err ->
-                                    Toast.makeText(context, err.message ?: "Failed to mark attendance", Toast.LENGTH_LONG).show()
-                                }
-                            }
+                            submit(AttendanceStatus.PRESENT)
                         }
                         TextButton(onClick = { showConfirmAbsentDialog = true }, enabled = !isMarkingAttendance,
                             modifier = Modifier.fillMaxWidth()) {
@@ -224,17 +275,7 @@ fun TodayScreen(
                 Button(
                     onClick = {
                         showConfirmAbsentDialog = false
-                        isMarkingAttendance = true
-                        markingStatus = AttendanceStatus.ABSENT
-                        scope.launch {
-                            val result = StudentAttendanceRepository.markAttendance(context, AttendanceStatus.ABSENT)
-                            isMarkingAttendance = false
-                            result.onSuccess {
-                                Toast.makeText(context, "Attendance Marked: ABSENT", Toast.LENGTH_SHORT).show()
-                            }.onFailure { err ->
-                                Toast.makeText(context, err.message ?: "Failed to mark attendance", Toast.LENGTH_LONG).show()
-                            }
-                        }
+                        submit(AttendanceStatus.ABSENT)
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VedaAbsent,
@@ -291,7 +332,9 @@ fun TodayScreenPreview() {
 @Composable
 private fun HomeUpdate(label: String, title: String, detail: String, open: () -> Unit,
     art: @Composable () -> Unit) {
-    Surface(onClick = open, shape = RoundedCornerShape(20.dp), color = VedaSurface) {
+    val presses = remember { MutableInteractionSource() }
+    Surface(onClick = open, interactionSource = presses, modifier = Modifier.pressMotion(presses),
+        shape = RoundedCornerShape(20.dp), color = VedaSurface) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.size(56.dp).background(VedaAccentSoft, RoundedCornerShape(16.dp)),

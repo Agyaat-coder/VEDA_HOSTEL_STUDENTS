@@ -55,10 +55,20 @@ import com.veda.vedahostelstudents.ui.theme.VedaTheme
 fun HostelNoticesScreen(
     notices: List<Notice>,
     onNoticeClick: (Notice) -> Unit = {},
+    requestedId: String? = null,
+    loading: Boolean = false,
+    onHandled: () -> Unit = {},
     onBack: () -> Unit
 ) {
     var selectedNoticeForDialog by remember { mutableStateOf<Notice?>(null) }
 
+    androidx.compose.runtime.LaunchedEffect(requestedId, notices, loading) {
+        if (!requestedId.isNullOrBlank() && !loading) {
+            selectedNoticeForDialog = notices.find { it.id == requestedId || it.noticeId == requestedId }
+            selectedNoticeForDialog?.let(onNoticeClick)
+            onHandled()
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -99,7 +109,9 @@ fun HostelNoticesScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-        if (notices.isEmpty()) {
+        if (loading && notices.isEmpty()) {
+            com.veda.vedahostelstudents.ui.components.LoadingRows("Loading notices")
+        } else if (notices.isEmpty()) {
             VedaEmptyState(
                 title = "You're all caught up",
                 message = "Important hostel announcements and updates will appear here.",

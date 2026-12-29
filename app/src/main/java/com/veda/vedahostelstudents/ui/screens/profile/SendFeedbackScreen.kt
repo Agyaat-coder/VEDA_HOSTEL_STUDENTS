@@ -1,4 +1,5 @@
 package com.veda.vedahostelstudents.ui.screens.profile
+import com.veda.vedahostelstudents.ui.components.rememberFormBack
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -68,11 +69,13 @@ fun SendFeedbackScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var selectedRating by remember { mutableIntStateOf(5) }
-    var feedbackMessage by remember { mutableStateOf("") }
+    var selectedRating by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(5) }
+    var feedbackMessage by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
     var isSubmitting by remember { mutableStateOf(false) }
     var isSuccess by remember { mutableStateOf(false) }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val leaveForm = rememberFormBack(!isSuccess && (feedbackMessage.isNotBlank() || selectedRating != 5), isSubmitting, onBack)
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -97,7 +100,7 @@ fun SendFeedbackScreen(
             VedaIconButton(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
-                onClick = onBack,
+                onClick = leaveForm,
                 enabled = !isSubmitting,
                 tint = VedaInk
             )
@@ -257,6 +260,7 @@ fun SendFeedbackScreen(
                                 return@VedaPrimaryButton
                             }
 
+                            focus.clearFocus()
                             isSubmitting = true
                             errorMessage = null
 
@@ -269,7 +273,6 @@ fun SendFeedbackScreen(
                                 isSubmitting = false
                                 result.onSuccess {
                                     isSuccess = true
-                                    Toast.makeText(context, "Feedback sent successfully", Toast.LENGTH_SHORT).show()
                                 }.onFailure { err ->
                                     errorMessage = err.message ?: "Failed to send feedback. Please try again."
                                 }

@@ -1,4 +1,5 @@
 package com.veda.vedahostelstudents.ui.screens.profile
+import com.veda.vedahostelstudents.ui.components.rememberFormBack
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -71,11 +72,13 @@ fun ReportProblemScreen(
         listOf("Maintenance", "Cleanliness", "Room/Facility", "Electrical", "Plumbing", "Other")
     }
 
-    var selectedCategory by remember { mutableStateOf("Maintenance") }
-    var descriptionText by remember { mutableStateOf("") }
+    var selectedCategory by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("Maintenance") }
+    var descriptionText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
 
     var isSubmitting by remember { mutableStateOf(false) }
     var isSuccess by remember { mutableStateOf(false) }
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    val leaveForm = rememberFormBack(!isSuccess && (descriptionText.isNotBlank() || selectedCategory != "Maintenance"), isSubmitting, onBack)
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     Column(
@@ -100,7 +103,7 @@ fun ReportProblemScreen(
             VedaIconButton(
                 icon = Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
-                onClick = onBack,
+                onClick = leaveForm,
                 enabled = !isSubmitting,
                 tint = VedaInk
             )
@@ -287,6 +290,7 @@ fun ReportProblemScreen(
                                 return@VedaPrimaryButton
                             }
 
+                            focus.clearFocus()
                             isSubmitting = true
                             errorMessage = null
 
@@ -299,7 +303,6 @@ fun ReportProblemScreen(
                                 isSubmitting = false
                                 result.onSuccess {
                                     isSuccess = true
-                                    Toast.makeText(context, "Report submitted successfully", Toast.LENGTH_SHORT).show()
                                 }.onFailure { err ->
                                     errorMessage = err.message ?: "Failed to submit report. Please try again."
                                 }
