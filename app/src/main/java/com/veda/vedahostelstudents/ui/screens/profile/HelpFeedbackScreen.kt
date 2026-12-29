@@ -50,6 +50,7 @@ import com.veda.vedahostelstudents.ui.theme.VedaTheme
 @Composable
 fun HelpFeedbackScreen(
     wardenPhone: String,
+    onMyReportsClick: () -> Unit = {},
     onReportProblemClick: () -> Unit = {},
     onSendFeedbackClick: () -> Unit = {},
     onBack: () -> Unit
@@ -105,6 +106,14 @@ fun HelpFeedbackScreen(
         )
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+        androidx.compose.material3.OutlinedButton(
+            onClick = onMyReportsClick,
+            modifier = Modifier.fillMaxWidth().height(52.dp)
+        ) {
+            Text("My reports", color = VedaPrimary)
+        }
+        Spacer(Modifier.height(VedaSpacingInstance.md))
 
         // TWO PRIMARY CARDS: REPORT A PROBLEM & SEND FEEDBACK (PAGES 24 & 31)
         Column(

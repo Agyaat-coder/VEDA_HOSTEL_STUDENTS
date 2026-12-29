@@ -44,8 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.veda.vedahostelstudents.data.model.Student
 import com.veda.vedahostelstudents.ui.components.VedaCard
-import com.veda.vedahostelstudents.ui.components.VedaStatusBadge
-import com.veda.vedahostelstudents.ui.components.VedaStatusStyle
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
@@ -68,6 +66,7 @@ fun ProfileScreen(
     onAppearanceClick: () -> Unit,
     onNotificationsClick: () -> Unit,
     onHelpFeedbackClick: () -> Unit,
+    onMyReportsClick: () -> Unit,
     onAboutVedaClick: () -> Unit,
     onSignOutClick: () -> Unit
 ) {
@@ -109,70 +108,7 @@ fun ProfileScreen(
                 .padding(vertical = VedaSpacingInstance.md)
         )
 
-        // PROMINENT STUDENT IDENTITY CARD (Page 25 & 30)
-        VedaCard(
-            modifier = Modifier.fillMaxWidth(),
-            backgroundColor = VedaSurface,
-            borderColor = VedaBorder,
-            shape = VedaShapesInstance.card,
-            contentPadding = VedaSpacingInstance.cardPadding
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    modifier = Modifier.weight(1f),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(VedaAccentSoft),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (initials.isNotBlank()) {
-                            Text(
-                                text = initials,
-                                style = VedaTheme.typography.sectionTitle,
-                                fontWeight = FontWeight.Bold,
-                                color = VedaPrimary
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Filled.Person,
-                                contentDescription = "Avatar",
-                                tint = VedaPrimary,
-                                modifier = Modifier.size(32.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(VedaSpacingInstance.md))
-
-                    Column {
-                        Text(
-                            text = displayName.ifBlank { "Student Profile" },
-                            style = VedaTheme.typography.sectionTitle,
-                            color = VedaInk
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = roomHostelText,
-                            style = VedaTheme.typography.bodySecondary,
-                            color = VedaMuted
-                        )
-                    }
-                }
-
-                VedaStatusBadge(
-                    text = "ACTIVE",
-                    style = VedaStatusStyle.SUCCESS
-                )
-            }
-        }
+        StudentIdentityCard(student, displayName, initials)
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
@@ -215,7 +151,13 @@ fun ProfileScreen(
                     icon = Icons.AutoMirrored.Filled.Help,
                     title = "Help & Feedback",
                     value = null,
-                    onClick = onHelpFeedbackClick,
+                    onClick = onHelpFeedbackClick
+                )
+                MenuItem(
+                    icon = Icons.Filled.Info,
+                    title = "My reports",
+                    value = null,
+                    onClick = onMyReportsClick,
                     showDivider = false
                 )
             }
@@ -426,6 +368,56 @@ private fun MenuItem(
                     .height(1.dp)
                     .background(VedaDivider)
             )
+        }
+    }
+}
+
+@Composable
+private fun StudentIdentityCard(student: Student, displayName: String, initials: String) {
+    val navy = androidx.compose.ui.graphics.Color(0xFF101451)
+    androidx.compose.material3.Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = VedaShapesInstance.card,
+        color = navy,
+        contentColor = androidx.compose.ui.graphics.Color.White
+    ) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text("STUDENT PROFILE", style = VedaTheme.typography.caption,
+                color = androidx.compose.ui.graphics.Color(0xFFB9C9FF),
+                fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(60.dp).clip(CircleShape)
+                    .background(androidx.compose.ui.graphics.Color(0xFF293781)),
+                    contentAlignment = Alignment.Center) {
+                    if (initials.isBlank()) Icon(Icons.Filled.Person, null, tint = androidx.compose.ui.graphics.Color.White)
+                    else Text(initials, style = VedaTheme.typography.sectionTitle,
+                        fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(displayName.ifBlank { "Student profile" },
+                        style = VedaTheme.typography.sectionTitle, fontWeight = FontWeight.Bold,
+                        color = androidx.compose.ui.graphics.Color.White)
+                    if (student.hostelName.isNotBlank()) Text(student.hostelName,
+                        style = VedaTheme.typography.bodySecondary,
+                        color = androidx.compose.ui.graphics.Color(0xFFD1D9F2))
+                }
+            }
+            androidx.compose.material3.HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = .18f))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("Room", style = VedaTheme.typography.caption, color = androidx.compose.ui.graphics.Color(0xFFB9C9FF))
+                    Text(student.roomNumber.ifBlank { "Not assigned" }, style = VedaTheme.typography.body,
+                        fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Floor", style = VedaTheme.typography.caption, color = androidx.compose.ui.graphics.Color(0xFFB9C9FF))
+                    Text(student.floorNumber.ifBlank { "Not assigned" }, style = VedaTheme.typography.body,
+                        fontWeight = FontWeight.SemiBold, color = androidx.compose.ui.graphics.Color.White)
+                }
+            }
+            if (student.isActivated) Text("●  Hostel account active",
+                style = VedaTheme.typography.caption, color = androidx.compose.ui.graphics.Color(0xFF9FFCCA))
         }
     }
 }

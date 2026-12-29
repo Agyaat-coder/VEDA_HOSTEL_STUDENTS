@@ -62,6 +62,7 @@ import com.veda.vedahostelstudents.ui.screens.profile.AppearanceScreen
 import com.veda.vedahostelstudents.ui.screens.profile.HelpFeedbackScreen
 import com.veda.vedahostelstudents.ui.screens.profile.NotificationsScreen
 import com.veda.vedahostelstudents.ui.screens.profile.ProfileScreen
+import com.veda.vedahostelstudents.ui.screens.profile.MyReportsScreen
 import com.veda.vedahostelstudents.ui.screens.profile.ReportProblemScreen
 import com.veda.vedahostelstudents.ui.screens.profile.SendFeedbackScreen
 import com.veda.vedahostelstudents.ui.screens.splash.SplashScreen
@@ -391,6 +392,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                                     onAccountClick = { navController.navigate(Screen.AccountDetails.route) },
                                     onAppearanceClick = { navController.navigate(Screen.Appearance.route) },
                                     onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                                    onMyReportsClick = { navController.navigate(Screen.MyReports.route) },
                                     onHelpFeedbackClick = { navController.navigate(Screen.HelpFeedback.route) },
                                     onAboutVedaClick = { navController.navigate(Screen.AboutVeda.route) },
                                     onSignOutClick = {
@@ -594,15 +596,31 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
             }
             HelpFeedbackScreen(
                 wardenPhone = resolvedWardenPhone,
+                onMyReportsClick = { navController.navigate(Screen.MyReports.route) },
                 onReportProblemClick = { navController.navigate(Screen.ReportProblem.route) },
                 onSendFeedbackClick = { navController.navigate(Screen.SendFeedback.route) },
                 onBack = { navController.popBackStack() }
             )
         }
 
+        composable(Screen.MyReports.route) {
+            MyReportsScreen(
+                hostelId = student.hostelId,
+                studentId = student.id.ifBlank { student.studentId },
+                onBack = { navController.popBackStack() },
+                onReport = { navController.navigate(Screen.ReportProblem.route) }
+            )
+        }
+
         // Report a Problem Screen
         composable(Screen.ReportProblem.route) {
             ReportProblemScreen(
+                onViewReports = {
+                    navController.navigate(Screen.MyReports.route) {
+                        popUpTo(Screen.ReportProblem.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                },
                 onBack = { navController.popBackStack() }
             )
         }

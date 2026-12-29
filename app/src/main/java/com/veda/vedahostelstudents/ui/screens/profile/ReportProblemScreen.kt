@@ -63,7 +63,8 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun ReportProblemScreen(
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onViewReports: () -> Unit = onBack
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -165,8 +166,8 @@ fun ReportProblemScreen(
                     Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
                     VedaPrimaryButton(
-                        text = "Back to Help & Feedback",
-                        onClick = onBack,
+                        text = "View my reports",
+                        onClick = onViewReports,
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
