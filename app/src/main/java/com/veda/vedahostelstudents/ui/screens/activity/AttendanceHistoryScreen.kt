@@ -101,7 +101,7 @@ fun AttendanceHistoryScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.listSpacing)
             ) {
-                items(filteredList) { record ->
+                items(filteredList, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
                     VedaTimelineItem(record = record)
                 }
                 item {

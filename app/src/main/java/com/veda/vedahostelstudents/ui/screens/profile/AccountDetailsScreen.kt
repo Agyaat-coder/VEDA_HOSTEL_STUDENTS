@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -41,11 +43,13 @@ fun AccountDetailsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(VedaCanvas)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal)
     ) {
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-        // Top Nav Bar Header
+        // Top Nav Bar Header (STATUS BAR SAFE)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -58,7 +62,7 @@ fun AccountDetailsScreen(
                 onClick = onBack,
                 tint = VedaInk
             )
-            Spacer(modifier = Modifier.width(VedaSpacingInstance.xs))
+            Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
             Text(
                 text = "Account Details",
                 style = VedaTheme.typography.screenTitle,
@@ -87,23 +91,35 @@ fun AccountDetailsScreen(
                         verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.md)
                     ) {
                         DetailFieldRow(label = "Student ID", value = student.studentId.ifBlank { student.id.ifBlank { "Not available" } })
-                        DetailFieldRow(label = "Roll Number", value = student.rollNumber.ifBlank { "Not available" })
+                        if (student.rollNumber.isNotBlank()) {
+                            DetailFieldRow(label = "Roll Number", value = student.rollNumber)
+                        }
                         DetailFieldRow(label = "Full Name", value = displayName.ifBlank { "Not available" })
+                        DetailFieldRow(label = "Father's Name", value = student.fatherName.ifBlank { "Not available" })
                         DetailFieldRow(label = "Email", value = student.email.ifBlank { "Not available" })
                         DetailFieldRow(label = "Phone", value = student.phoneNumber.ifBlank { "Not available" })
                         DetailFieldRow(label = "Course", value = student.course.ifBlank { "Not available" })
                         DetailFieldRow(label = "Branch", value = student.branch.ifBlank { "Not available" })
                         DetailFieldRow(label = "Year", value = student.year.ifBlank { "Not available" })
                         DetailFieldRow(label = "Hostel", value = student.hostelName.ifBlank { "Not available" })
+                        if (student.hostelCode.isNotBlank()) {
+                            DetailFieldRow(label = "Hostel Code", value = student.hostelCode)
+                        }
                         DetailFieldRow(label = "Room Number", value = if (student.roomNumber.isNotBlank()) "Room ${student.roomNumber}" else "Not available")
-                        DetailFieldRow(label = "Floor", value = if (student.floorNumber.isNotBlank()) "Floor ${student.floorNumber}" else "Not available")
+                        val floorText = student.floorNumber.trim()
+                        val floorDisplay = when {
+                            floorText.isBlank() -> "Not available"
+                            floorText.startsWith("Floor", ignoreCase = true) -> floorText
+                            else -> "Floor $floorText"
+                        }
+                        DetailFieldRow(label = "Floor", value = floorDisplay)
                     }
                 }
             }
 
             item {
                 Text(
-                    text = "🔒 Administrative student details are read-only and maintained by Warden administration.",
+                    text = "🔒 Profile details are locked after joining. Contact your warden office for corrections.",
                     style = VedaTheme.typography.caption,
                     color = VedaMuted,
                     modifier = Modifier.padding(horizontal = VedaSpacingInstance.xs)

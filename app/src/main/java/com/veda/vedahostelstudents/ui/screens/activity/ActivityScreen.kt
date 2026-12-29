@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.EventNote
 import androidx.compose.material.icons.filled.NightsStay
@@ -42,7 +41,6 @@ import com.veda.vedahostelstudents.ui.components.VedaLoadingState
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
-import com.veda.vedahostelstudents.ui.theme.VedaDivider
 import com.veda.vedahostelstudents.ui.theme.VedaInk
 import com.veda.vedahostelstudents.ui.theme.VedaMuted
 import com.veda.vedahostelstudents.ui.theme.VedaPrimary
@@ -123,13 +121,13 @@ fun ActivityScreen(
                 )
             }
 
-            // STATE 4: ATTENDANCE TIMELINE JOURNAL (PAGE 41)
+            // STATE 4: ATTENDANCE TIMELINE JOURNAL (COMPACT COMPOSITION)
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.md)
+                    verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
                 ) {
-                    items(filteredList) { record ->
+                    items(filteredList, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
                         VedaTimelineItem(record = record)
                     }
                     item {
@@ -151,7 +149,7 @@ fun VedaTimelineItem(
         backgroundColor = VedaSurface,
         borderColor = VedaBorder,
         shape = VedaShapesInstance.large,
-        contentPadding = VedaSpacingInstance.cardPadding
+        contentPadding = 14.dp
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -165,7 +163,7 @@ fun VedaTimelineItem(
                 // Timeline Date Badge / Icon Box
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(40.dp)
                         .clip(VedaShapesInstance.medium)
                         .background(VedaAccentSoft),
                     contentAlignment = Alignment.Center
@@ -179,7 +177,7 @@ fun VedaTimelineItem(
                         imageVector = icon,
                         contentDescription = record.title,
                         tint = VedaPrimary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 

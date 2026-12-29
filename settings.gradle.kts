@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "VEDA HOSTEL STUDENTS"
+rootProject.name = "Veda Smart Student"
 include(":app")

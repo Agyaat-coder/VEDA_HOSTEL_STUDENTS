@@ -3,19 +3,20 @@ package com.veda.vedahostelstudents.ui.screens.splash
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -26,13 +27,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.veda.vedahostelstudents.R
 import com.veda.vedahostelstudents.data.repository.HostelRepository
 import com.veda.vedahostelstudents.data.repository.StudentActivationRepository
-import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
 import com.veda.vedahostelstudents.ui.theme.VedaInk
 import com.veda.vedahostelstudents.ui.theme.VedaMuted
@@ -69,7 +72,9 @@ fun SplashScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(VedaCanvas),
+            .background(VedaCanvas)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -78,29 +83,23 @@ fun SplashScreen(
             modifier = Modifier
                 .scale(scaleAnim)
                 .alpha(alphaAnim)
+                .padding(horizontal = 24.dp)
         ) {
-            // VEDA Logo Emblem Badge
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .clip(CircleShape)
-                    .background(VedaAccentSoft),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Shield,
-                    contentDescription = "VEDA Logo",
-                    tint = VedaPrimary,
-                    modifier = Modifier.size(44.dp)
-                )
-            }
+            // Official VEDA Logo Asset
+            Image(
+                painter = painterResource(id = R.drawable.ic_veda_logo),
+                contentDescription = "VEDA Logo",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(110.dp)
+            )
 
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
             Text(
-                text = "VEDA HOSTEL",
+                text = "VEDA SMART STUDENT",
                 style = VedaTheme.typography.display,
-                color = VedaInk
+                color = VedaInk,
+                textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(2.dp))
@@ -108,7 +107,8 @@ fun SplashScreen(
             Text(
                 text = "CAMPUS PULSE",
                 style = VedaTheme.typography.caption,
-                color = VedaPrimary
+                color = VedaPrimary,
+                textAlign = TextAlign.Center
             )
 
             Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
@@ -116,17 +116,34 @@ fun SplashScreen(
             Text(
                 text = "Your daily check-in, reimagined.",
                 style = VedaTheme.typography.bodySecondary,
-                color = VedaMuted
+                color = VedaMuted,
+                textAlign = TextAlign.Center
             )
         }
 
-        Text(
-            text = "VEDA CAMPUS PULSE • Version 1.0.0",
-            style = VedaTheme.typography.caption,
-            color = VedaMuted,
+        // Bottom Info Row: Version on Left, Developer Credits on Bottom Right
+        Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 36.dp)
-        )
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 20.dp)
+        ) {
+            Text(
+                text = "Version 1.0.0",
+                style = VedaTheme.typography.caption,
+                color = VedaMuted,
+                modifier = Modifier.align(Alignment.BottomStart)
+            )
+
+            Text(
+                text = "Created by Devesh Dwivedi\nand Aman Yadav",
+                style = VedaTheme.typography.caption,
+                color = VedaMuted,
+                textAlign = TextAlign.End,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .widthIn(max = 190.dp)
+            )
+        }
     }
 }

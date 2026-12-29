@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -58,12 +60,14 @@ fun HelpFeedbackScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(VedaCanvas)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal)
     ) {
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-        // Top Nav Bar Header
+        // Top Nav Bar Header (STATUS BAR SAFE)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -76,7 +80,7 @@ fun HelpFeedbackScreen(
                 onClick = onBack,
                 tint = VedaInk
             )
-            Spacer(modifier = Modifier.width(VedaSpacingInstance.xs))
+            Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
             Text(
                 text = "Help & Feedback",
                 style = VedaTheme.typography.screenTitle,
@@ -241,10 +245,13 @@ fun HelpFeedbackScreen(
             if (wardenPhone.isNotBlank()) {
                 VedaCard(
                     onClick = {
-                        val intent = Intent(Intent.ACTION_DIAL).apply {
-                            data = Uri.parse("tel:$wardenPhone")
+                        try {
+                            val intent = Intent(Intent.ACTION_DIAL).apply {
+                                data = Uri.parse("tel:$wardenPhone")
+                            }
+                            context.startActivity(intent)
+                        } catch (_: Exception) {
                         }
-                        context.startActivity(intent)
                     },
                     modifier = Modifier.fillMaxWidth(),
                     backgroundColor = VedaSurface,

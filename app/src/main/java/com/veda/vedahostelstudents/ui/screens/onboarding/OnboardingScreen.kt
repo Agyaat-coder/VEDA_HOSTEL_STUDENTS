@@ -9,11 +9,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.CheckCircle
@@ -21,168 +24,153 @@ import androidx.compose.material.icons.filled.CorporateFare
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.VerifiedUser
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.veda.vedahostelstudents.ui.components.VedaCard
+import com.veda.vedahostelstudents.ui.components.VedaPrimaryButton
 import com.veda.vedahostelstudents.ui.theme.VEDAHOSTELSTUDENTSTheme
-import com.veda.vedahostelstudents.ui.theme.VedaBrightBlue
-import com.veda.vedahostelstudents.ui.theme.VedaDarkBackground
-import com.veda.vedahostelstudents.ui.theme.VedaDarkSurface
-import com.veda.vedahostelstudents.ui.theme.VedaTextMuted
-import com.veda.vedahostelstudents.ui.theme.VedaTextPrimary
+import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
+import com.veda.vedahostelstudents.ui.theme.VedaBorder
+import com.veda.vedahostelstudents.ui.theme.VedaCanvas
+import com.veda.vedahostelstudents.ui.theme.VedaInk
+import com.veda.vedahostelstudents.ui.theme.VedaMuted
+import com.veda.vedahostelstudents.ui.theme.VedaPrimary
+import com.veda.vedahostelstudents.ui.theme.VedaShapesInstance
+import com.veda.vedahostelstudents.ui.theme.VedaSpacingInstance
+import com.veda.vedahostelstudents.ui.theme.VedaSurface
+import com.veda.vedahostelstudents.ui.theme.VedaTheme
 
 @Composable
 fun OnboardingScreen(
     onGetStarted: () -> Unit,
     onSignIn: () -> Unit = {}
 ) {
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(VedaDarkBackground)
-            .padding(24.dp)
+            .background(VedaCanvas)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+            // Header Visual Emblem Badge
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 36.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .background(VedaAccentSoft),
+                contentAlignment = Alignment.Center
             ) {
-                // Header Visual Icon
-                Box(
-                    modifier = Modifier
-                        .size(80.dp)
-                        .clip(CircleShape)
-                        .background(VedaBrightBlue.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.VerifiedUser,
-                        contentDescription = "Onboarding",
-                        tint = VedaBrightBlue,
-                        modifier = Modifier.size(44.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Text(
-                    text = "Welcome to\nVEDA Hostel",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = VedaTextPrimary,
-                    lineHeight = 34.sp
+                Icon(
+                    imageVector = Icons.Filled.VerifiedUser,
+                    contentDescription = "Welcome",
+                    tint = VedaPrimary,
+                    modifier = Modifier.size(40.dp)
                 )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Your hostel, made simpler.",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = VedaTextMuted
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                // Feature Item List
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    FeatureCard(
-                        icon = Icons.Filled.CheckCircle,
-                        title = "Mark attendance easily",
-                        subtitle = "One-tap attendance during active warden sessions"
-                    )
-                    FeatureCard(
-                        icon = Icons.Filled.NotificationsActive,
-                        title = "Stay updated with hostel notices",
-                        subtitle = "Instant alerts for hostel maintenance & mess updates"
-                    )
-                    FeatureCard(
-                        icon = Icons.Filled.CorporateFare,
-                        title = "View your hostel information",
-                        subtitle = "Room, floor, warden contacts, and mess menus"
-                    )
-                    FeatureCard(
-                        icon = Icons.Filled.Dashboard,
-                        title = "All in one place",
-                        subtitle = "Your complete everyday hostel companion"
-                    )
-                }
             }
 
-            // Buttons Column (Get Started + Sign In Link)
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+            Text(
+                text = "Welcome to\nVeda Smart Student",
+                style = VedaTheme.typography.display,
+                color = VedaInk,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+
+            Text(
+                text = "Your hostel, made simpler.",
+                style = VedaTheme.typography.bodySecondary,
+                color = VedaMuted,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+            // Feature Item Cards List
             Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
+                verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
             ) {
-                Button(
-                    onClick = onGetStarted,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = VedaBrightBlue,
-                        contentColor = VedaTextPrimary
-                    )
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "Get Started",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Get Started",
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
+                FeatureCard(
+                    icon = Icons.Filled.CheckCircle,
+                    title = "Mark attendance easily",
+                    subtitle = "One-tap attendance during active warden sessions"
+                )
+                FeatureCard(
+                    icon = Icons.Filled.NotificationsActive,
+                    title = "Stay updated with hostel notices",
+                    subtitle = "Instant alerts for hostel maintenance & mess updates"
+                )
+                FeatureCard(
+                    icon = Icons.Filled.CorporateFare,
+                    title = "View your hostel information",
+                    subtitle = "Room, floor, warden contacts, and mess menus"
+                )
+                FeatureCard(
+                    icon = Icons.Filled.Dashboard,
+                    title = "All in one place",
+                    subtitle = "Your complete everyday hostel companion"
+                )
+            }
+        }
 
-                Spacer(modifier = Modifier.height(10.dp))
+        // Bottom Actions Column (Get Started Button + Sign In Link)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+            VedaPrimaryButton(
+                text = "Get Started",
+                onClick = onGetStarted,
+                trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Already have an account?",
+                    style = VedaTheme.typography.bodySecondary,
+                    color = VedaMuted
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                TextButton(onClick = onSignIn) {
                     Text(
-                        text = "Already have an account?",
-                        fontSize = 13.sp,
-                        color = VedaTextMuted
+                        text = "Sign In",
+                        style = VedaTheme.typography.caption,
+                        fontWeight = FontWeight.Bold,
+                        color = VedaPrimary
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    androidx.compose.material3.TextButton(onClick = onSignIn) {
-                        Text(
-                            text = "Sign In",
-                            fontSize = 13.sp,
-                            color = VedaBrightBlue,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
                 }
             }
+
+            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
         }
     }
 }
@@ -193,43 +181,44 @@ private fun FeatureCard(
     title: String,
     subtitle: String
 ) {
-    Surface(
+    VedaCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = VedaDarkSurface
+        backgroundColor = VedaSurface,
+        borderColor = VedaBorder,
+        shape = VedaShapesInstance.large,
+        contentPadding = VedaSpacingInstance.cardPadding
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(VedaBrightBlue.copy(alpha = 0.15f)),
+                    .size(38.dp)
+                    .clip(VedaShapesInstance.small)
+                    .background(VedaAccentSoft),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = VedaBrightBlue,
-                    modifier = Modifier.size(22.dp)
+                    tint = VedaPrimary,
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(VedaSpacingInstance.md))
             Column {
                 Text(
                     text = title,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = VedaTextPrimary
+                    style = VedaTheme.typography.body,
+                    fontWeight = FontWeight.Bold,
+                    color = VedaInk
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Normal,
-                    color = VedaTextMuted
+                    style = VedaTheme.typography.caption,
+                    color = VedaMuted
                 )
             }
         }

@@ -1,10 +1,28 @@
 package com.veda.vedahostelstudents.ui.navigation
 
+import android.app.Activity
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,7 +55,6 @@ import com.veda.vedahostelstudents.ui.screens.mess.MessMenuScreen
 import com.veda.vedahostelstudents.ui.screens.onboarding.OnboardingScreen
 import com.veda.vedahostelstudents.ui.screens.profile.AboutVedaScreen
 import com.veda.vedahostelstudents.ui.screens.profile.AccountDetailsScreen
-import androidx.compose.runtime.LaunchedEffect
 import com.veda.vedahostelstudents.ui.screens.profile.AppearanceScreen
 import com.veda.vedahostelstudents.ui.screens.profile.HelpFeedbackScreen
 import com.veda.vedahostelstudents.ui.screens.profile.NotificationsScreen
@@ -46,12 +63,20 @@ import com.veda.vedahostelstudents.ui.screens.profile.ReportProblemScreen
 import com.veda.vedahostelstudents.ui.screens.profile.SendFeedbackScreen
 import com.veda.vedahostelstudents.ui.screens.splash.SplashScreen
 import com.veda.vedahostelstudents.ui.screens.today.TodayScreen
+import com.veda.vedahostelstudents.ui.theme.VedaInk
+import com.veda.vedahostelstudents.ui.theme.VedaMuted
+import com.veda.vedahostelstudents.ui.theme.VedaPrimary
+import com.veda.vedahostelstudents.ui.theme.VedaShapesInstance
+import com.veda.vedahostelstudents.ui.theme.VedaSpacingInstance
+import com.veda.vedahostelstudents.ui.theme.VedaSurface
+import com.veda.vedahostelstudents.ui.theme.VedaTheme
 import kotlinx.coroutines.launch
 
 @Composable
 fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     val navController = rememberNavController()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val student by HostelRepository.student.collectAsState()
     val activeSession by HostelRepository.activeSession.collectAsState()
@@ -73,7 +98,6 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     val announcements by HostelRepository.announcementsEnabled.collectAsState()
     val appearancePref by HostelRepository.appearancePreference.collectAsState()
 
-    var selectedBottomTab by remember { mutableStateOf(BottomTab.TODAY) }
     val unreadNoticesCount = notices.count { it.isUnread }
 
     val rawNotifType = initialIntent?.getStringExtra("notification_type") ?: initialIntent?.getStringExtra("type") ?: ""
@@ -85,8 +109,10 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     }
     val noticeId = initialIntent?.getStringExtra("notice_id") ?: initialIntent?.getStringExtra("noticeId")
 
-    LaunchedEffect(initialIntent) {
+    LaunchedEffect(initialIntent, student.isActivated) {
         if (notifType.isNotBlank() && student.isActivated) {
+            val currentRoute = navController.currentDestination?.route
+            if (currentRoute == Screen.Splash.route) return@LaunchedEffect
             if (!noticeId.isNullOrBlank()) {
                 HostelRepository.markNoticeRead(noticeId)
             }
@@ -96,7 +122,6 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                 }
                 navController.navigate(Screen.HostelNotices.route)
             } else if (notifType == "ATTENDANCE_REMINDER") {
-                selectedBottomTab = BottomTab.TODAY
                 navController.navigate(Screen.MainContainer.route) {
                     popUpTo(Screen.Splash.route) { inclusive = true }
                 }
@@ -106,7 +131,11 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
     NavHost(
         navController = navController,
-        startDestination = Screen.Splash.route
+        startDestination = Screen.Splash.route,
+        enterTransition = { fadeIn(animationSpec = tween(250)) + slideInHorizontally(animationSpec = tween(250)) { it / 4 } },
+        exitTransition = { fadeOut(animationSpec = tween(250)) },
+        popEnterTransition = { fadeIn(animationSpec = tween(250)) },
+        popExitTransition = { fadeOut(animationSpec = tween(250)) + slideOutHorizontally(animationSpec = tween(250)) { it / 4 } }
     ) {
         // Splash Screen
         composable(Screen.Splash.route) {
@@ -115,7 +144,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                     val auth = FirebaseAuth.getInstance()
                     val user = auth.currentUser
                     if (user != null) {
-                        if (user.isAnonymous) {
+                        if (student.isActivated && user.isAnonymous) {
                             navController.navigate(Screen.SecureAccount.route) {
                                 popUpTo(Screen.Splash.route) { inclusive = true }
                             }
@@ -128,6 +157,10 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                                     HostelRepository.markNoticeRead(noticeId)
                                 }
                                 navController.navigate(Screen.HostelNotices.route)
+                            }
+                        } else if (user.isAnonymous) {
+                            navController.navigate(Screen.Onboarding.route) {
+                                popUpTo(Screen.Splash.route) { inclusive = true }
                             }
                         } else {
                             navController.navigate(Screen.Login.route) {
@@ -184,6 +217,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
         composable(Screen.AccountActivation.route) {
             AccountActivationScreen(
                 onBack = { navController.popBackStack() },
+                onLoginClick = { navController.navigate(Screen.Login.route) },
                 onActivateSuccess = {
                     val auth = FirebaseAuth.getInstance()
                     val user = auth.currentUser
@@ -226,92 +260,170 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
             )
         }
 
-        // Main Dashboard Container with Bottom Navigation Bar (TODAY, ACTIVITY, HOSTEL, ME)
+        // Main Dashboard Container with Bottom Navigation Bar & Deterministic Page State (TODAY, ACTIVITY, HOSTEL, ME)
         composable(Screen.MainContainer.route) {
+            val pagerState = rememberPagerState(initialPage = 0) { BottomTab.entries.size }
+            var showExitDialog by remember { mutableStateOf(false) }
+
+            val currentTab = BottomTab.entries.getOrElse(pagerState.currentPage) { BottomTab.TODAY }
+
+            // BackHandler 1: If current primary tab is NOT TODAY (i.e. ACTIVITY, HOSTEL, or ME), Back moves directly to TODAY!
+            BackHandler(enabled = currentTab != BottomTab.TODAY) {
+                scope.launch {
+                    pagerState.scrollToPage(BottomTab.TODAY.ordinal)
+                }
+            }
+
+            // BackHandler 2: If current primary tab IS TODAY, Back prompts the Exit Confirmation Dialog!
+            BackHandler(enabled = currentTab == BottomTab.TODAY) {
+                showExitDialog = true
+            }
+
             Scaffold(
                 bottomBar = {
                     VedaBottomBar(
-                        currentTab = selectedBottomTab,
-                        onTabSelected = { tab -> selectedBottomTab = tab }
+                        currentTab = currentTab,
+                        onTabSelected = { tab ->
+                            scope.launch {
+                                pagerState.scrollToPage(tab.ordinal)
+                            }
+                        }
                     )
-                }
+                },
+                contentWindowInsets = WindowInsets.statusBars
             ) { innerPadding ->
-                Box(modifier = Modifier.padding(innerPadding)) {
-                    when (selectedBottomTab) {
-                        BottomTab.TODAY -> {
-                            TodayScreen(
-                                student = student,
-                                activeSession = activeSession,
-                                nextSessionInfo = nextSessionInfo,
-                                schedule = attendanceSchedule,
-                                hasMarkedCurrentSession = hasMarkedCurrentSession,
-                                currentSessionRecord = currentSessionRecord,
-                                unreadNoticesCount = unreadNoticesCount,
-                                onNoticesClick = {
-                                    navController.navigate(Screen.HostelNotices.route)
-                                },
-                                onMessMenuClick = {
-                                    navController.navigate(Screen.MessMenu.route)
-                                },
-                                onContactsClick = {
-                                    navController.navigate(Screen.HostelContacts.route)
-                                },
-                                onHostelInfoClick = {
-                                    selectedBottomTab = BottomTab.HOSTEL
-                                }
-                            )
-                        }
-
-                        BottomTab.ACTIVITY -> {
-                            ActivityScreen(
-                                attendanceHistory = attendanceHistory,
-                                isLoading = isHistoryLoading,
-                                errorMessage = historyError,
-                                onViewAllAttendance = {
-                                    navController.navigate(Screen.AttendanceHistory.route)
-                                }
-                            )
-                        }
-
-                        BottomTab.HOSTEL -> {
-                            HostelScreen(
-                                student = student,
-                                hostelInfo = hostelInfo,
-                                isLoading = isHostelLoading,
-                                errorMessage = hostelError,
-                                onViewAllContactsClick = {
-                                    navController.navigate(Screen.HostelContacts.route)
-                                }
-                            )
-                        }
-
-                        BottomTab.ME -> {
-                            ProfileScreen(
-                                student = student,
-                                appearanceValue = appearancePref,
-                                onAccountClick = { navController.navigate(Screen.AccountDetails.route) },
-                                onAppearanceClick = { navController.navigate(Screen.Appearance.route) },
-                                onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
-                                onHelpFeedbackClick = { navController.navigate(Screen.HelpFeedback.route) },
-                                onAboutVedaClick = { navController.navigate(Screen.AboutVeda.route) },
-                                onSignOutClick = {
-                                    HostelRepository.signOut(context)
-                                    selectedBottomTab = BottomTab.TODAY
-                                    navController.navigate(Screen.Login.route) {
-                                        popUpTo(Screen.MainContainer.route) { inclusive = true }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .padding(top = VedaSpacingInstance.lg)
+                ) {
+                    HorizontalPager(
+                        state = pagerState,
+                        userScrollEnabled = true,
+                        modifier = Modifier.fillMaxSize()
+                    ) { page ->
+                        when (BottomTab.entries[page]) {
+                            BottomTab.TODAY -> {
+                                TodayScreen(
+                                    student = student,
+                                    activeSession = activeSession,
+                                    nextSessionInfo = nextSessionInfo,
+                                    schedule = attendanceSchedule,
+                                    hasMarkedCurrentSession = hasMarkedCurrentSession,
+                                    currentSessionRecord = currentSessionRecord,
+                                    unreadNoticesCount = unreadNoticesCount,
+                                    onNoticesClick = {
+                                        navController.navigate(Screen.HostelNotices.route)
+                                    },
+                                    onMessMenuClick = {
+                                        navController.navigate(Screen.MessMenu.route)
+                                    },
+                                    onContactsClick = {
+                                        navController.navigate(Screen.HostelContacts.route)
+                                    },
+                                    onHostelInfoClick = {
+                                        scope.launch {
+                                            pagerState.scrollToPage(BottomTab.HOSTEL.ordinal)
+                                        }
                                     }
-                                }
-                            )
+                                )
+                            }
+
+                            BottomTab.ACTIVITY -> {
+                                ActivityScreen(
+                                    attendanceHistory = attendanceHistory,
+                                    isLoading = isHistoryLoading,
+                                    errorMessage = historyError,
+                                    onViewAllAttendance = {
+                                        navController.navigate(Screen.AttendanceHistory.route)
+                                    }
+                                )
+                            }
+
+                            BottomTab.HOSTEL -> {
+                                HostelScreen(
+                                    student = student,
+                                    hostelInfo = hostelInfo,
+                                    isLoading = isHostelLoading,
+                                    errorMessage = hostelError,
+                                    onViewAllContactsClick = {
+                                        navController.navigate(Screen.HostelContacts.route)
+                                    }
+                                )
+                            }
+
+                            BottomTab.ME -> {
+                                ProfileScreen(
+                                    student = student,
+                                    appearanceValue = appearancePref,
+                                    onAccountClick = { navController.navigate(Screen.AccountDetails.route) },
+                                    onAppearanceClick = { navController.navigate(Screen.Appearance.route) },
+                                    onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                                    onHelpFeedbackClick = { navController.navigate(Screen.HelpFeedback.route) },
+                                    onAboutVedaClick = { navController.navigate(Screen.AboutVeda.route) },
+                                    onSignOutClick = {
+                                        scope.launch {
+                                            HostelRepository.signOutWithTokenCleanup(context)
+                                            navController.navigate(Screen.Login.route) {
+                                                popUpTo(Screen.MainContainer.route) { inclusive = true }
+                                            }
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+            }
+
+            // Exit Confirmation Dialog
+            if (showExitDialog) {
+                AlertDialog(
+                    onDismissRequest = { showExitDialog = false },
+                    title = {
+                        Text(
+                            text = "Exit VEDA?",
+                            style = VedaTheme.typography.sectionTitle,
+                            color = VedaInk
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = "Are you sure you want to exit the app?",
+                            style = VedaTheme.typography.bodySecondary,
+                            color = VedaMuted
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showExitDialog = false
+                                (context as? Activity)?.finish()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = VedaPrimary,
+                                contentColor = VedaSurface
+                            ),
+                            shape = VedaShapesInstance.button
+                        ) {
+                            Text("Exit", style = VedaTheme.typography.caption)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showExitDialog = false }) {
+                            Text("Stay", style = VedaTheme.typography.caption, color = VedaMuted)
+                        }
+                    },
+                    containerColor = VedaSurface,
+                    shape = VedaShapesInstance.dialog
+                )
             }
         }
 
         // Secondary Mark Attendance Details Screen
         composable(Screen.MarkAttendance.route) {
             val session = activeSession
-            val scope = rememberCoroutineScope()
 
             if (session != null) {
                 MarkAttendanceScreen(
@@ -331,7 +443,9 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                     }
                 )
             } else {
-                navController.popBackStack()
+                LaunchedEffect(Unit) {
+                    navController.popBackStack()
+                }
             }
         }
 
@@ -342,13 +456,11 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                 sessionTitle = lastRecord?.title ?: "Attendance",
                 dateTimeText = lastRecord?.dateTimeText ?: "Today",
                 onViewInActivity = {
-                    selectedBottomTab = BottomTab.ACTIVITY
                     navController.navigate(Screen.MainContainer.route) {
                         popUpTo(Screen.AttendanceSuccess.route) { inclusive = true }
                     }
                 },
                 onBackToHome = {
-                    selectedBottomTab = BottomTab.TODAY
                     navController.navigate(Screen.MainContainer.route) {
                         popUpTo(Screen.AttendanceSuccess.route) { inclusive = true }
                     }
@@ -423,8 +535,16 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Help & Feedback Screen
         composable(Screen.HelpFeedback.route) {
+            val resolvedWardenPhone = student.wardenPhone.ifBlank {
+                contacts.firstOrNull {
+                    it.role.contains("warden", ignoreCase = true) ||
+                        it.title.contains("warden", ignoreCase = true)
+                }?.phoneNumber?.ifBlank { null }
+                    ?: contacts.firstOrNull { it.phoneNumber.isNotBlank() }?.phoneNumber
+                    ?: ""
+            }
             HelpFeedbackScreen(
-                wardenPhone = student.wardenPhone,
+                wardenPhone = resolvedWardenPhone,
                 onReportProblemClick = { navController.navigate(Screen.ReportProblem.route) },
                 onSendFeedbackClick = { navController.navigate(Screen.SendFeedback.route) },
                 onBack = { navController.popBackStack() }

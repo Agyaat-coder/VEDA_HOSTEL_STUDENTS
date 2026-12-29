@@ -9,8 +9,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.veda.vedahostelstudents.data.model.MealItem
 import com.veda.vedahostelstudents.data.model.MessDayMenu
+import com.veda.vedahostelstudents.data.repository.HostelRepository
 import com.veda.vedahostelstudents.ui.components.SegmentedControl
 import com.veda.vedahostelstudents.ui.components.VedaCard
 import com.veda.vedahostelstudents.ui.components.VedaEmptyState
@@ -59,15 +63,31 @@ fun MessMenuScreen(
     val dayOptions = remember { listOf("Yesterday", "Today", "Tomorrow") }
     var selectedDayIndex by remember { mutableIntStateOf(1) } // "Today" by default
 
+    val weeklyMap by HostelRepository.weeklyMessMenus.collectAsState()
+
+    val currentDisplayedMenu = remember(weeklyMap, selectedDayIndex) {
+        val offsetDays = selectedDayIndex - 1
+        HostelRepository.getMessMenuForOffset(offsetDays)
+    }
+
+    val headerTitle = when (selectedDayIndex) {
+        0 -> "Yesterday's Menu"
+        1 -> "Today's Menu"
+        2 -> "Tomorrow's Menu"
+        else -> "Mess Menu"
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(VedaCanvas)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal)
     ) {
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-        // Top Nav Bar Header
+        // Top Nav Bar Header (STATUS BAR SAFE)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -80,15 +100,15 @@ fun MessMenuScreen(
                 onClick = onBack,
                 tint = VedaInk
             )
-            Spacer(modifier = Modifier.width(VedaSpacingInstance.xs))
+            Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
             Column {
                 Text(
-                    text = "Today's Menu",
+                    text = headerTitle,
                     style = VedaTheme.typography.screenTitle,
                     color = VedaInk
                 )
                 Text(
-                    text = messMenu.dateText.ifBlank { "05 October" },
+                    text = currentDisplayedMenu.dateText.ifBlank { "Date unavailable" },
                     style = VedaTheme.typography.caption,
                     color = VedaMuted
                 )
@@ -107,9 +127,9 @@ fun MessMenuScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
-        if (!messMenu.isPublished || messMenu.meals.isEmpty()) {
+        if (!currentDisplayedMenu.isPublished || currentDisplayedMenu.meals.isEmpty()) {
             VedaEmptyState(
-                title = "Today's menu is not available",
+                title = "Menu is not available for this day",
                 message = "Check back later for the updated mess menu.",
                 icon = Icons.Filled.Restaurant
             )
@@ -119,7 +139,7 @@ fun MessMenuScreen(
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.listSpacing)
             ) {
-                items(messMenu.meals) { meal ->
+                items(currentDisplayedMenu.meals) { meal ->
                     MealCard(meal = meal)
                 }
 
@@ -149,7 +169,7 @@ fun MessMenuScreen(
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xxl))
+                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
                 }
             }
         }

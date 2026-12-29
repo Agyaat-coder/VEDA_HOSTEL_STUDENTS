@@ -136,13 +136,16 @@ fun ActivationSuccessScreen(
                                 fontWeight = FontWeight.Medium,
                                 color = VedaBrightBlue
                             )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Floor ${student.floorNumber}",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Normal,
-                                color = VedaTextMuted
-                            )
+                            if (student.floorNumber.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(2.dp))
+                                val floorText = student.floorNumber.trim()
+                                Text(
+                                    text = if (floorText.startsWith("Floor", ignoreCase = true)) floorText else "Floor $floorText",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = VedaTextMuted
+                                )
+                            }
                         }
                     }
                 }

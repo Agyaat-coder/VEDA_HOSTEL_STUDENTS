@@ -67,5 +67,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         currentIntentState.value = intent
+        com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(applicationContext)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(applicationContext)
     }
 }

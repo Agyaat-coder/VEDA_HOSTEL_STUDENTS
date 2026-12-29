@@ -3,8 +3,8 @@ package com.veda.vedahostelstudents.data.repository
 import android.content.Context
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Query
 import com.veda.vedahostelstudents.data.model.AttendanceRecord
 import com.veda.vedahostelstudents.data.model.AttendanceSession
 import com.veda.vedahostelstudents.data.model.AttendanceSessionType
@@ -20,6 +20,7 @@ import com.veda.vedahostelstudents.data.util.StudentNotificationManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -45,12 +46,18 @@ data class NextSessionInfo(
 object HostelRepository {
 
     private const val PREFS_NAME = "veda_student_prefs"
+    private const val IST_ZONE_ID = "Asia/Kolkata"
     private const val KEY_IS_ACTIVATED = "is_activated"
     private const val KEY_STUDENT_ID = "student_id"
+    private const val KEY_STUDENT_UID = "student_uid"
     private const val KEY_STUDENT_NAME = "student_name"
+    private const val KEY_FATHER_NAME = "father_name"
+    private const val KEY_STUDENT_EMAIL = "student_email"
+    private const val KEY_STUDENT_PHONE = "student_phone"
     private const val KEY_ROLL_NUMBER = "roll_number"
     private const val KEY_HOSTEL_ID = "hostel_id"
     private const val KEY_HOSTEL_NAME = "hostel_name"
+    private const val KEY_HOSTEL_CODE = "hostel_code"
     private const val KEY_CAMPUS = "campus"
     private const val KEY_ADDRESS = "address"
     private const val KEY_ROOM_NUMBER = "room_number"
@@ -59,6 +66,9 @@ object HostelRepository {
     private const val KEY_BRANCH = "branch"
     private const val KEY_YEAR = "year"
     private const val KEY_WARDEN_NAME = "warden_name"
+    private const val KEY_READ_NOTICE_IDS = "read_notice_ids"
+    private const val KEY_NOTIFIED_NOTICE_IDS = "notified_notice_ids"
+    private const val KEY_NOTICES_SEEDED_HOSTEL_ID = "notices_seeded_hostel_id"
     private const val KEY_APPEARANCE_PREFERENCE = "appearance_preference"
 
     // Real-Time Listeners
@@ -130,6 +140,9 @@ object HostelRepository {
     val isContactsLoading: StateFlow<Boolean> = _isContactsLoading.asStateFlow()
 
     // Mess Menu State
+    private val _weeklyMessMenus = MutableStateFlow<Map<String, MessDayMenu>>(emptyMap())
+    val weeklyMessMenus: StateFlow<Map<String, MessDayMenu>> = _weeklyMessMenus.asStateFlow()
+
     private val _messMenu = MutableStateFlow(MessDayMenu(isPublished = false))
     val messMenu: StateFlow<MessDayMenu> = _messMenu.asStateFlow()
 
@@ -138,6 +151,9 @@ object HostelRepository {
 
     private var appContext: Context? = null
     private var hasLoadedNotices = false
+    private val readNoticeIds: MutableSet<String> = mutableSetOf()
+    private val notifiedNoticeIds: MutableSet<String> = mutableSetOf()
+    private var noticesSeededHostelId: String = ""
 
     // Canonical Notification Toggles - Delegated to StudentNotificationPreferences
     val attendanceRemindersEnabled: StateFlow<Boolean> = StudentNotificationPreferences.attendanceRemindersEnabled
@@ -148,21 +164,40 @@ object HostelRepository {
     private val _appearancePreference = MutableStateFlow("Dark")
     val appearancePreference: StateFlow<String> = _appearancePreference.asStateFlow()
 
-    // Initialize repository and check persisted activation state from SharedPreferences
     fun init(context: Context) {
         appContext = context.applicationContext
         StudentNotificationPreferences.init(context)
         StudentNotificationManager.createNotificationChannels(context)
+        com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.init(context)
+        com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(context)
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         _appearancePreference.value = prefs.getString(KEY_APPEARANCE_PREFERENCE, "System") ?: "System"
+        readNoticeIds.clear()
+        readNoticeIds.addAll(prefs.getStringSet(KEY_READ_NOTICE_IDS, emptySet()).orEmpty())
+        notifiedNoticeIds.clear()
+        notifiedNoticeIds.addAll(prefs.getStringSet(KEY_NOTIFIED_NOTICE_IDS, emptySet()).orEmpty())
+        noticesSeededHostelId = prefs.getString(KEY_NOTICES_SEEDED_HOSTEL_ID, "") ?: ""
+
+        val currentAuthUser = try {
+            FirebaseAuth.getInstance().currentUser
+        } catch (_: Exception) {
+            null
+        }
+
         val isActivated = prefs.getBoolean(KEY_IS_ACTIVATED, false)
-        if (isActivated) {
+        val savedUid = prefs.getString(KEY_STUDENT_UID, "") ?: ""
+
+        if (isActivated && currentAuthUser != null && (savedUid.isBlank() || savedUid == currentAuthUser.uid)) {
             val id = prefs.getString(KEY_STUDENT_ID, "") ?: ""
             val name = prefs.getString(KEY_STUDENT_NAME, "") ?: ""
+            val fatherName = prefs.getString(KEY_FATHER_NAME, "") ?: ""
+            val email = prefs.getString(KEY_STUDENT_EMAIL, "") ?: ""
+            val phone = prefs.getString(KEY_STUDENT_PHONE, "") ?: ""
             val roll = prefs.getString(KEY_ROLL_NUMBER, "") ?: ""
             val hostelId = prefs.getString(KEY_HOSTEL_ID, "") ?: ""
             val hostel = prefs.getString(KEY_HOSTEL_NAME, "") ?: ""
+            val hostelCode = prefs.getString(KEY_HOSTEL_CODE, "") ?: ""
             val campus = prefs.getString(KEY_CAMPUS, "") ?: ""
             val address = prefs.getString(KEY_ADDRESS, "") ?: ""
             val room = prefs.getString(KEY_ROOM_NUMBER, "") ?: ""
@@ -175,11 +210,16 @@ object HostelRepository {
             _student.value = Student(
                 studentId = id,
                 id = id,
+                uid = currentAuthUser.uid,
                 rollNumber = roll,
                 fullName = name,
                 name = name,
+                fatherName = fatherName,
+                email = email,
+                phoneNumber = phone,
                 hostelId = hostelId,
                 hostelName = hostel,
+                hostelCode = hostelCode,
                 roomNumber = room,
                 floorNumber = floor,
                 course = course,
@@ -199,15 +239,12 @@ object HostelRepository {
 
             if (hostelId.isNotBlank() && id.isNotBlank()) {
                 startRealtimeListeners(context, hostelId, id)
-            } else {
-                StudentFcmManager.registerCurrentFcmToken(context)
-                StudentFcmManager.syncNotificationPreferencesToServer(
-                    attendanceReminders = attendanceRemindersEnabled.value,
-                    hostelNotices = noticeAlertsEnabled.value,
-                    importantAnnouncements = announcementsEnabled.value
-                )
             }
         } else {
+            if (isActivated && currentAuthUser != null && savedUid.isNotBlank() && savedUid != currentAuthUser.uid) {
+                // Prevent cross-account cache leakage if Auth switched users unexpectedly
+                clearAccountLocalState(context)
+            }
             _student.value = Student(isActivated = false)
         }
     }
@@ -219,6 +256,10 @@ object HostelRepository {
         stopRealtimeListeners()
         activeHostelId = hostelId
         activeStudentId = studentId
+        appContext = context.applicationContext
+
+        _weeklyMessMenus.value = emptyMap()
+        _messMenu.value = MessDayMenu(isPublished = false)
 
         StudentFcmManager.registerCurrentFcmToken(context)
         StudentFcmManager.syncNotificationPreferencesToServer(
@@ -240,9 +281,41 @@ object HostelRepository {
             .collection("students")
             .document(studentId)
             .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+                if (error != null) {
+                    if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        appContext?.let { signOut(it) }
+                    }
+                    // Keep cached session on transient network errors
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+                if (!snapshot.exists()) {
+                    if (!snapshot.metadata.isFromCache) {
+                        appContext?.let { signOut(it) }
+                    }
+                    return@addSnapshotListener
+                }
+
+                val currentUid = try {
+                    FirebaseAuth.getInstance().currentUser?.uid
+                } catch (_: Exception) {
+                    null
+                }
+                val docUid = snapshot.getString("studentUid") ?: ""
+                val isActivated = StudentActivationRepository.isStudentDocActivated(snapshot)
+                val isDeactivated = StudentActivationRepository.isStudentDocDeactivated(snapshot)
+                val docHostelId = snapshot.getString("hostelId") ?: hostelId
+
+                if (!isActivated || isDeactivated || docHostelId != hostelId ||
+                    (currentUid != null && docUid != currentUid)
+                ) {
+                    appContext?.let { signOut(it) }
+                    return@addSnapshotListener
+                }
 
                 val name = snapshot.getString("name") ?: snapshot.getString("fullName") ?: "Student"
+                val fatherName = snapshot.getString("fatherName") ?: _student.value.fatherName
+                val hostelCode = snapshot.getString("hostelCode") ?: _student.value.hostelCode
                 val roll = snapshot.getString("rollNumber") ?: ""
                 val room = snapshot.getString("roomNumber") ?: ""
                 val fl = snapshot.getString("floor") ?: ""
@@ -255,8 +328,10 @@ object HostelRepository {
                 val updatedStudent = _student.value.copy(
                     id = studentId,
                     studentId = studentId,
+                    uid = docUid.ifBlank { _student.value.uid },
                     fullName = name,
                     name = name,
+                    fatherName = fatherName,
                     rollNumber = roll,
                     phoneNumber = ph,
                     email = em,
@@ -264,11 +339,11 @@ object HostelRepository {
                     branch = br,
                     year = yr,
                     hostelId = hostelId,
+                    hostelCode = hostelCode,
                     roomNumber = room,
                     floorNumber = fl,
                     isActivated = true
                 )
-                _student.value = updatedStudent
                 setActivatedStudentAndHostel(context, updatedStudent, _hostelInfo.value)
             }
 
@@ -319,8 +394,11 @@ object HostelRepository {
                 _hostelError.value = null
 
                 val updatedStudent = _student.value.copy(hostelName = hName, wardenName = warden)
-                _student.value = updatedStudent
-                setActivatedStudentAndHostel(context, updatedStudent, updatedHostel)
+                if (updatedStudent.isActivated) {
+                    setActivatedStudentAndHostel(context, updatedStudent, updatedHostel)
+                } else {
+                    _student.value = updatedStudent
+                }
             }
 
         // 3. Real-Time Attendance Schedule Listener
@@ -329,13 +407,20 @@ object HostelRepository {
             .collection("attendanceSchedule")
             .document("config")
             .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null || !snapshot.exists()) {
-                    val unconfiguredSched = AttendanceScheduleConfig(
-                        hostelId = hostelId,
-                        isConfigured = false
-                    )
-                    _attendanceSchedule.value = unconfiguredSched
-                    recalculateActiveSessionState(unconfiguredSched)
+                if (error != null) {
+                    // Preserve cached schedule during transient network errors
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+                if (!snapshot.exists()) {
+                    if (!snapshot.metadata.isFromCache) {
+                        val unconfiguredSched = AttendanceScheduleConfig(
+                            hostelId = hostelId,
+                            isConfigured = false
+                        )
+                        _attendanceSchedule.value = unconfiguredSched
+                        recalculateActiveSessionState(unconfiguredSched)
+                    }
                     return@addSnapshotListener
                 }
 
@@ -343,10 +428,10 @@ object HostelRepository {
                 val mEnd = snapshot.getString("morningEnd") ?: ""
                 val eStart = snapshot.getString("eveningStart") ?: ""
                 val eEnd = snapshot.getString("eveningEnd") ?: ""
-                val tz = snapshot.getString("timezone") ?: "Asia/Kolkata"
+                val tz = snapshot.getString("timezone")?.ifBlank { IST_ZONE_ID } ?: IST_ZONE_ID
 
                 val isConfigured = mStart.isNotBlank() && mEnd.isNotBlank() &&
-                        eStart.isNotBlank() && eEnd.isNotBlank()
+                    eStart.isNotBlank() && eEnd.isNotBlank()
 
                 val sched = AttendanceScheduleConfig(
                     hostelId = hostelId,
@@ -360,28 +445,32 @@ object HostelRepository {
                 _attendanceSchedule.value = sched
                 recalculateActiveSessionState(sched)
                 StudentAttendanceRepository.refreshAttendanceHistory()
+                com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onScheduleUpdated(context, sched)
+                com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(context, sched)
             }
 
-        // 4. Real-Time Notices Listener
+        // 4. Real-Time Notices Listener (rule-compliant query: isActive == true && isPublished == true; sorted client-side)
         noticesListener = firestore.collection("hostels")
             .document(hostelId)
             .collection("notices")
-            .orderBy("createdAt", Query.Direction.DESCENDING)
+            .whereEqualTo("isActive", true)
+            .whereEqualTo("isPublished", true)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     _isNoticesLoading.value = false
                     return@addSnapshotListener
                 }
 
-                val tz = TimeZone.getTimeZone("Asia/Kolkata")
-                val dateOnlyFormatter = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).apply {
+                val tz = TimeZone.getTimeZone(IST_ZONE_ID)
+                val dateOnlyFormatter = SimpleDateFormat("dd MMM yyyy", Locale.US).apply {
                     timeZone = tz
                 }
 
                 val noticeList = snapshot.documents.mapNotNull { doc ->
                     try {
-                        val isActive = doc.getBoolean("isActive") ?: true
-                        if (!isActive) return@mapNotNull null
+                        val isActive = doc.getBoolean("isActive") == true
+                        val isPublished = doc.getBoolean("isPublished") == true
+                        if (!isActive || !isPublished) return@mapNotNull null
 
                         val id = doc.id
                         val title = doc.getString("title") ?: ""
@@ -389,7 +478,7 @@ object HostelRepository {
                         val category = doc.getString("category") ?: "General"
                         val createdBy = doc.getString("createdByName") ?: doc.getString("createdBy") ?: "Warden Office"
                         val priority = doc.getString("priority") ?: "NORMAL"
-                        val timestamp = doc.getTimestamp("createdAt")?.toDate() ?: Date()
+                        val timestamp = doc.getTimestamp("createdAt")?.toDate()
 
                         Notice(
                             id = id,
@@ -397,8 +486,8 @@ object HostelRepository {
                             title = title,
                             description = desc,
                             category = category,
-                            dateText = dateOnlyFormatter.format(timestamp),
-                            isUnread = true,
+                            dateText = timestamp?.let { dateOnlyFormatter.format(it) } ?: "",
+                            isUnread = !readNoticeIds.contains(id),
                             publisher = createdBy,
                             isActive = true,
                             priority = priority,
@@ -412,12 +501,67 @@ object HostelRepository {
                 _notices.value = noticeList
                 _isNoticesLoading.value = false
                 hasLoadedNotices = true
+
+                // Trigger local system notifications for newly published notices (Spark-plan friendly)
+                val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                val isInitialSeedForHostel = noticesSeededHostelId != hostelId
+                if (isInitialSeedForHostel) {
+                    notifiedNoticeIds.clear()
+                    notifiedNoticeIds.addAll(noticeList.map { it.id })
+                    noticesSeededHostelId = hostelId
+                    prefs.edit()
+                        .putString(KEY_NOTICES_SEEDED_HOSTEL_ID, hostelId)
+                        .putStringSet(KEY_NOTIFIED_NOTICE_IDS, HashSet(notifiedNoticeIds))
+                        .apply()
+                } else {
+                    val newNotices = noticeList.filter { it.id !in notifiedNoticeIds }
+                    if (newNotices.isNotEmpty()) {
+                        // Cap notifications per burst to avoid spamming after long inactivity
+                        val toNotify = newNotices.take(3)
+                        for (notice in toNotify) {
+                            if (!readNoticeIds.contains(notice.id)) {
+                                val isImportant = notice.priority.equals("HIGH", ignoreCase = true) ||
+                                    notice.priority.equals("URGENT", ignoreCase = true) ||
+                                    notice.priority.equals("CRITICAL", ignoreCase = true) ||
+                                    notice.category.equals("Urgent", ignoreCase = true) ||
+                                    notice.category.equals("Emergency", ignoreCase = true) ||
+                                    notice.category.equals("Important", ignoreCase = true) ||
+                                    notice.category.equals("Announcement", ignoreCase = true)
+                                val type = if (isImportant) {
+                                    StudentNotificationType.IMPORTANT_ANNOUNCEMENT
+                                } else {
+                                    StudentNotificationType.HOSTEL_NOTICE
+                                }
+                                val headerTitle = if (isImportant) {
+                                    "Important: ${notice.title.ifBlank { "Hostel Announcement" }}"
+                                } else {
+                                    notice.title.ifBlank { "New Hostel Notice" }
+                                }
+                                val bodyText = notice.description.ifBlank { "Tap to read the latest notice from your warden." }
+                                StudentNotificationManager.postNotification(
+                                    context = context,
+                                    type = type,
+                                    title = headerTitle,
+                                    message = bodyText,
+                                    notificationId = notice.id.hashCode(),
+                                    noticeId = notice.id,
+                                    hostelId = hostelId
+                                )
+                            }
+                        }
+                        notifiedNoticeIds.addAll(newNotices.map { it.id })
+                        prefs.edit()
+                            .putStringSet(KEY_NOTIFIED_NOTICE_IDS, HashSet(notifiedNoticeIds))
+                            .apply()
+                    }
+                }
             }
 
-        // 5. Real-Time Contacts Listener
+        // 5. Real-Time Contacts Listener (rule-compliant query: isActive == true; sorted client-side)
         contactsListener = firestore.collection("hostels")
             .document(hostelId)
             .collection("contacts")
+            .whereEqualTo("isActive", true)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     _isContactsLoading.value = false
@@ -426,8 +570,7 @@ object HostelRepository {
 
                 val contactList = snapshot.documents.mapNotNull { doc ->
                     try {
-                        val isActive = doc.getBoolean("isActive") ?: true
-                        if (!isActive) return@mapNotNull null
+                        if (doc.getBoolean("isActive") != true) return@mapNotNull null
 
                         val id = doc.id
                         val name = doc.getString("name") ?: ""
@@ -461,88 +604,143 @@ object HostelRepository {
                 _isContactsLoading.value = false
             }
 
-        // 6. Real-Time Mess Menu Listener
+        // 6. Real-Time Mess Menu Listener (rule-compliant query: isPublished == true)
         messMenuListener = firestore.collection("hostels")
             .document(hostelId)
             .collection("messMenus")
+            .whereEqualTo("isPublished", true)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     _isMessLoading.value = false
                     return@addSnapshotListener
                 }
 
-                val tz = TimeZone.getTimeZone("Asia/Kolkata")
-                val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { timeZone = tz }
-                val displayDateSdf = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.getDefault()).apply { timeZone = tz }
-                val now = Date()
-                val todayDateStr = dateSdf.format(now)
-                val todayDisplayDateStr = displayDateSdf.format(now)
+                val resultMap = mutableMapOf<String, MessDayMenu>()
 
-                val todayDoc = snapshot.documents.firstOrNull { doc ->
-                    val d = doc.getString("date") ?: ""
-                    val published = doc.getBoolean("isPublished") ?: true
-                    d == todayDateStr && published
-                }
+                snapshot.documents.forEach { doc ->
+                    if (doc.getBoolean("isPublished") != true) return@forEach
 
-                if (todayDoc != null) {
-                    val menuId = todayDoc.id
-                    val breakfastStr = todayDoc.getString("breakfast") ?: ""
-                    val lunchStr = todayDoc.getString("lunch") ?: ""
-                    val snacksStr = todayDoc.getString("snacks") ?: ""
-                    val dinnerStr = todayDoc.getString("dinner") ?: ""
+                    val docIdUpper = doc.id.trim().uppercase(Locale.US)
+                    val docDayUpper = (doc.getString("dayOfWeek") ?: "").trim().uppercase(Locale.US)
+                    val docDate = doc.getString("date") ?: ""
 
-                    val breakfastTime = todayDoc.getString("breakfastTime") ?: "07:30 AM – 09:30 AM"
-                    val lunchTime = todayDoc.getString("lunchTime") ?: "12:30 PM – 02:30 PM"
-                    val snacksTime = todayDoc.getString("snacksTime") ?: "05:00 PM – 06:00 PM"
-                    val dinnerTime = todayDoc.getString("dinnerTime") ?: "08:00 PM – 09:30 PM"
+                    val dayKey = when {
+                        docDayUpper.isNotBlank() -> docDayUpper
+                        docIdUpper in listOf("SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY") -> docIdUpper
+                        else -> docIdUpper
+                    }
+
+                    val breakfastItems = parseMealItems(doc, "breakfast")
+                    val lunchItems = parseMealItems(doc, "lunch")
+                    val snacksItems = parseMealItems(doc, "snacks").ifEmpty { parseMealItems(doc, "eveningSnacks") }
+                    val dinnerItems = parseMealItems(doc, "dinner")
+
+                    val breakfastTime = doc.getString("breakfastTime") ?: "07:30 AM – 09:30 AM"
+                    val lunchTime = doc.getString("lunchTime") ?: "12:30 PM – 02:30 PM"
+                    val snacksTime = doc.getString("snacksTime") ?: "05:00 PM – 06:00 PM"
+                    val dinnerTime = doc.getString("dinnerTime") ?: "08:00 PM – 09:30 PM"
 
                     val mealsList = mutableListOf<MealItem>()
 
-                    if (breakfastStr.isNotBlank()) {
-                        val items = breakfastStr.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                        mealsList.add(MealItem(category = "Breakfast", timeText = breakfastTime, items = items))
+                    if (breakfastItems.isNotEmpty()) {
+                        mealsList.add(MealItem(category = "Breakfast", timeText = breakfastTime, items = breakfastItems))
+                    }
+                    if (lunchItems.isNotEmpty()) {
+                        mealsList.add(MealItem(category = "Lunch", timeText = lunchTime, items = lunchItems))
+                    }
+                    if (snacksItems.isNotEmpty()) {
+                        mealsList.add(MealItem(category = "Evening Snacks", timeText = snacksTime, items = snacksItems))
+                    }
+                    if (dinnerItems.isNotEmpty()) {
+                        mealsList.add(MealItem(category = "Dinner", timeText = dinnerTime, items = dinnerItems))
                     }
 
-                    if (lunchStr.isNotBlank()) {
-                        val items = lunchStr.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                        mealsList.add(MealItem(category = "Lunch", timeText = lunchTime, items = items))
-                    }
-
-                    if (snacksStr.isNotBlank()) {
-                        val items = snacksStr.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                        mealsList.add(MealItem(category = "Evening Snacks", timeText = snacksTime, items = items))
-                    }
-
-                    if (dinnerStr.isNotBlank()) {
-                        val items = dinnerStr.split(",").map { it.trim() }.filter { it.isNotBlank() }
-                        mealsList.add(MealItem(category = "Dinner", timeText = dinnerTime, items = items))
-                    }
-
-                    _messMenu.value = MessDayMenu(
-                        menuId = menuId,
+                    val dayMenu = MessDayMenu(
+                        menuId = doc.id,
                         hostelId = hostelId,
-                        date = todayDateStr,
-                        dayName = "Today",
-                        dateText = todayDisplayDateStr,
+                        date = docDate,
+                        dayName = dayKey,
+                        dateText = "",
                         meals = mealsList,
                         isPublished = true
                     )
-                } else {
-                    _messMenu.value = MessDayMenu(
-                        menuId = "",
-                        hostelId = hostelId,
-                        date = todayDateStr,
-                        dayName = "Today",
-                        dateText = todayDisplayDateStr,
-                        meals = emptyList(),
-                        isPublished = false
-                    )
+
+                    resultMap[docIdUpper] = dayMenu
+                    if (dayKey.isNotBlank()) {
+                        resultMap[dayKey] = dayMenu
+                    }
+                    if (docDayUpper.isNotBlank()) {
+                        resultMap[docDayUpper] = dayMenu
+                    }
+                    if (docDate.isNotBlank()) {
+                        resultMap[docDate] = dayMenu
+                    }
                 }
+
+                _weeklyMessMenus.value = resultMap
+                _messMenu.value = getMessMenuForOffset(0)
                 _isMessLoading.value = false
             }
 
         // 7. Real-Time Attendance History Listener for Student
         StudentAttendanceRepository.startAttendanceHistoryListener(hostelId, studentId)
+    }
+
+    private fun parseMealItems(doc: com.google.firebase.firestore.DocumentSnapshot, fieldName: String): List<String> {
+        val raw = doc.get(fieldName) ?: return emptyList()
+        return when (raw) {
+            is String -> raw.split(",").map { it.trim() }.filter { it.isNotBlank() }
+            is List<*> -> raw.mapNotNull { it?.toString()?.trim() }.filter { it.isNotBlank() }
+            else -> {
+                val str = raw.toString().trim()
+                if (str.isNotBlank()) listOf(str) else emptyList()
+            }
+        }
+    }
+
+    fun getMessMenuForOffset(offsetDays: Int): MessDayMenu {
+        val tz = TimeZone.getTimeZone(IST_ZONE_ID)
+        val cal = Calendar.getInstance(tz)
+        cal.add(Calendar.DAY_OF_YEAR, offsetDays)
+
+        val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = tz }
+        val dayOfWeekSdf = SimpleDateFormat("EEEE", Locale.US).apply { timeZone = tz }
+        val displayDateSdf = SimpleDateFormat("EEEE, dd MMMM yyyy", Locale.US).apply { timeZone = tz }
+
+        val targetDateStr = dateSdf.format(cal.time)
+        val targetDayUpper = dayOfWeekSdf.format(cal.time).uppercase(Locale.US)
+        val targetDisplayDateStr = displayDateSdf.format(cal.time)
+
+        val map = _weeklyMessMenus.value
+        val foundMenu = map[targetDayUpper] ?: map[targetDateStr]
+
+        return if (foundMenu != null && foundMenu.isPublished && foundMenu.meals.isNotEmpty()) {
+            foundMenu.copy(
+                date = targetDateStr,
+                dateText = targetDisplayDateStr,
+                dayName = when (offsetDays) {
+                    -1 -> "Yesterday"
+                    0 -> "Today"
+                    1 -> "Tomorrow"
+                    else -> targetDayUpper
+                }
+            )
+        } else {
+            MessDayMenu(
+                menuId = "",
+                hostelId = _student.value.hostelId,
+                date = targetDateStr,
+                dayName = when (offsetDays) {
+                    -1 -> "Yesterday"
+                    0 -> "Today"
+                    1 -> "Tomorrow"
+                    else -> targetDayUpper
+                },
+                dateText = targetDisplayDateStr,
+                meals = emptyList(),
+                isPublished = false
+            )
+        }
     }
 
     fun stopRealtimeListeners() {
@@ -560,12 +758,14 @@ object HostelRepository {
         scheduleListener = null
         activeHostelId = null
         activeStudentId = null
+        StudentAttendanceRepository.stopAttendanceHistoryListener()
     }
 
     fun recalculateActiveSessionState(sched: AttendanceScheduleConfig) {
         _attendanceSchedule.value = sched
         if (!sched.isConfigured || sched.morningStart.isBlank() || sched.morningEnd.isBlank() ||
-            sched.eveningStart.isBlank() || sched.eveningEnd.isBlank()) {
+            sched.eveningStart.isBlank() || sched.eveningEnd.isBlank()
+        ) {
             _activeSession.value = null
             _nextSessionInfo.value = null
             _hasMarkedCurrentSession.value = false
@@ -573,7 +773,7 @@ object HostelRepository {
             return
         }
 
-        val tz = TimeZone.getTimeZone(sched.timezone.ifBlank { "Asia/Kolkata" })
+        val tz = TimeZone.getTimeZone(IST_ZONE_ID)
         val cal = Calendar.getInstance(tz)
         val currentMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
 
@@ -582,8 +782,8 @@ object HostelRepository {
         val eStart = parseTimeToMins(sched.eveningStart)
         val eEnd = parseTimeToMins(sched.eveningEnd)
 
-        val sessionDateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { timeZone = tz }
-        val displayDateSdf = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).apply { timeZone = tz }
+        val sessionDateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = tz }
+        val displayDateSdf = SimpleDateFormat("d MMM yyyy", Locale.US).apply { timeZone = tz }
         val now = Date()
         val dateStrForId = sessionDateSdf.format(now)
         val dateStrForDisplay = displayDateSdf.format(now)
@@ -594,7 +794,7 @@ object HostelRepository {
         val formattedEEnd = formatTime12Hour(sched.eveningEnd)
 
         when {
-            currentMins in mStart until mEnd -> {
+            StudentAttendanceRepository.isMinuteInWindow(currentMins, mStart, mEnd) -> {
                 val sess = AttendanceSession(
                     id = "${dateStrForId}_MORNING",
                     sessionType = AttendanceSessionType.MORNING,
@@ -614,7 +814,7 @@ object HostelRepository {
                 )
                 checkIfAlreadyMarked(sess.id)
             }
-            currentMins in eStart until eEnd -> {
+            StudentAttendanceRepository.isMinuteInWindow(currentMins, eStart, eEnd) -> {
                 val sess = AttendanceSession(
                     id = "${dateStrForId}_EVENING",
                     sessionType = AttendanceSessionType.EVENING,
@@ -689,10 +889,15 @@ object HostelRepository {
         prefs.edit()
             .putBoolean(KEY_IS_ACTIVATED, true)
             .putString(KEY_STUDENT_ID, updatedStudent.id)
+            .putString(KEY_STUDENT_UID, updatedStudent.uid)
             .putString(KEY_STUDENT_NAME, updatedStudent.name)
+            .putString(KEY_FATHER_NAME, updatedStudent.fatherName)
+            .putString(KEY_STUDENT_EMAIL, updatedStudent.email)
+            .putString(KEY_STUDENT_PHONE, updatedStudent.phoneNumber)
             .putString(KEY_ROLL_NUMBER, updatedStudent.rollNumber)
             .putString(KEY_HOSTEL_ID, updatedStudent.hostelId)
             .putString(KEY_HOSTEL_NAME, updatedStudent.hostelName)
+            .putString(KEY_HOSTEL_CODE, updatedStudent.hostelCode)
             .putString(KEY_CAMPUS, updatedHostelInfo.campus)
             .putString(KEY_ADDRESS, updatedHostelInfo.address)
             .putString(KEY_ROOM_NUMBER, updatedStudent.roomNumber)
@@ -732,6 +937,12 @@ object HostelRepository {
     }
 
     fun markNoticeRead(noticeId: String) {
+        if (noticeId.isBlank()) return
+        readNoticeIds.add(noticeId)
+        appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            ?.edit()
+            ?.putStringSet(KEY_READ_NOTICE_IDS, HashSet(readNoticeIds))
+            ?.apply()
         _notices.value = _notices.value.map { notice ->
             if (notice.id == noticeId) notice.copy(isUnread = false) else notice
         }
@@ -745,6 +956,7 @@ object HostelRepository {
             importantAnnouncements = announcementsEnabled.value
         )
     }
+
     fun setAttendanceReminders(enabled: Boolean) {
         setAttendanceReminders(appContext, enabled)
     }
@@ -757,6 +969,7 @@ object HostelRepository {
             importantAnnouncements = announcementsEnabled.value
         )
     }
+
     fun setNoticeAlerts(enabled: Boolean) {
         setNoticeAlerts(appContext, enabled)
     }
@@ -769,39 +982,59 @@ object HostelRepository {
             importantAnnouncements = enabled
         )
     }
+
     fun setAnnouncements(enabled: Boolean) {
         setAnnouncements(appContext, enabled)
     }
+
     fun setAppearancePreference(context: Context, pref: String) {
         _appearancePreference.value = pref
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putString(KEY_APPEARANCE_PREFERENCE, pref).apply()
     }
+
     fun setAppearancePreference(pref: String) {
         _appearancePreference.value = pref
     }
 
-    fun signOut(context: Context) {
-        stopRealtimeListeners()
+    private fun clearAccountLocalState(context: Context) {
         _student.value = Student(isActivated = false)
         _hostelInfo.value = HostelInfo()
+        _isHostelLoading.value = false
+        _hostelError.value = null
+        _attendanceSchedule.value = AttendanceScheduleConfig()
         _activeSession.value = null
         _nextSessionInfo.value = null
         _hasMarkedCurrentSession.value = false
         _currentSessionRecord.value = null
         _attendanceHistory.value = emptyList()
+        _isHistoryLoading.value = false
+        _historyError.value = null
         _notices.value = emptyList()
+        _isNoticesLoading.value = false
         _contacts.value = emptyList()
+        _isContactsLoading.value = false
+        _weeklyMessMenus.value = emptyMap()
         _messMenu.value = MessDayMenu(isPublished = false)
+        _isMessLoading.value = false
+        hasLoadedNotices = false
+        readNoticeIds.clear()
+        notifiedNoticeIds.clear()
+        noticesSeededHostelId = ""
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit()
             .remove(KEY_IS_ACTIVATED)
             .remove(KEY_STUDENT_ID)
+            .remove(KEY_STUDENT_UID)
             .remove(KEY_STUDENT_NAME)
+            .remove(KEY_FATHER_NAME)
+            .remove(KEY_STUDENT_EMAIL)
+            .remove(KEY_STUDENT_PHONE)
             .remove(KEY_ROLL_NUMBER)
             .remove(KEY_HOSTEL_ID)
             .remove(KEY_HOSTEL_NAME)
+            .remove(KEY_HOSTEL_CODE)
             .remove(KEY_CAMPUS)
             .remove(KEY_ADDRESS)
             .remove(KEY_ROOM_NUMBER)
@@ -810,9 +1043,43 @@ object HostelRepository {
             .remove(KEY_BRANCH)
             .remove(KEY_YEAR)
             .remove(KEY_WARDEN_NAME)
+            .remove(KEY_READ_NOTICE_IDS)
+            .remove(KEY_NOTIFIED_NOTICE_IDS)
+            .remove(KEY_NOTICES_SEEDED_HOSTEL_ID)
             .apply()
 
-        FirebaseAuth.getInstance().signOut()
+        StudentNotificationPreferences.resetToDefaults(context)
+        StudentNotificationManager.cancelAllNotifications(context)
+        com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.clearAllData(context)
+    }
+
+    /**
+     * Best-effort FCM token cleanup while still authenticated, then full local/auth sign-out.
+     */
+    suspend fun signOutWithTokenCleanup(context: Context) {
+        val currentStudent = _student.value
+        val uid = try {
+            FirebaseAuth.getInstance().currentUser?.uid
+        } catch (_: Exception) {
+            null
+        }
+        val hostelId = currentStudent.hostelId
+        val studentId = currentStudent.id.ifBlank { currentStudent.studentId }
+
+        withTimeoutOrNull(2500L) {
+            StudentFcmManager.removeCurrentFcmToken(uid, hostelId, studentId)
+        }
+        signOut(context)
+    }
+
+    fun signOut(context: Context) {
+        stopRealtimeListeners()
+        clearAccountLocalState(context)
+
+        try {
+            FirebaseAuth.getInstance().signOut()
+        } catch (_: Exception) {
+        }
     }
 
     private fun parseTimeToMins(timeStr: String): Int {
