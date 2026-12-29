@@ -32,39 +32,7 @@ class AttendanceReminderBootReceiver : BroadcastReceiver() {
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val db = AttendanceReminderDatabase.getInstance(context)
-                val tz = TimeZone.getTimeZone("Asia/Kolkata")
-                val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { timeZone = tz }
-                val todayStr = dateSdf.format(Date())
-
-                val schedules = db.reminderDao().getSchedulesForDate(todayStr)
-
-                schedules.forEach { schedule ->
-                    val state = db.reminderDao().getState(schedule.id)
-                    val isHandled = state != null && (state.appOpenedDuringSession || state.attendanceMarked || state.remindersCancelled)
-
-                    if (!isHandled) {
-                        val sessionType = if (schedule.sessionType.equals("EVENING", ignoreCase = true)) {
-                            AttendanceSessionType.EVENING
-                        } else {
-                            AttendanceSessionType.MORNING
-                        }
-
-                        val timesList = schedule.reminderTimes.split(",").map { it.trim() }.filter { it.isNotBlank() }
-
-                        if (timesList.isNotEmpty()) {
-                            AttendanceReminderScheduler.scheduleReminders(
-                                context = context,
-                                dateStr = schedule.date,
-                                sessionType = sessionType,
-                                startTime24 = schedule.startTime,
-                                endTime24 = schedule.endTime,
-                                reminderTimes = timesList,
-                                timeZoneId = "Asia/Kolkata"
-                            )
-                        }
-                    }
-                }
+                AttendanceReminderManager.restoreOffline(context)
             } catch (_: Exception) {
                 // Ignore error on boot restore
             } finally {

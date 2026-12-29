@@ -391,8 +391,10 @@ object StudentActivationRepository {
                 "roomId" to roomId,
                 "floor" to floor,
                 "phone" to phone,
-                "course" to "B.Tech",
-                "year" to "1st Year",
+                // The registration form collects one branch/course description.
+                // Do not invent a degree or year the student did not provide.
+                "course" to "",
+                "year" to "",
                 "wardenName" to wardenName,
                 "activated" to true,
                 "isActivated" to true,
@@ -540,9 +542,9 @@ object StudentActivationRepository {
         val floor = studentDocSnap.getString("floor") ?: ""
         val phone = studentDocSnap.getString("phone") ?: ""
         val email = studentDocSnap.getString("email") ?: ""
-        val course = studentDocSnap.getString("course") ?: "B.Tech"
+        val course = studentDocSnap.getString("course") ?: ""
         val branch = studentDocSnap.getString("branch") ?: "General"
-        val year = studentDocSnap.getString("year") ?: "1st Year"
+        val year = studentDocSnap.getString("year") ?: ""
         val hostelId = studentDocSnap.getString("hostelId") ?: ""
 
         var hostelName = studentDocSnap.getString("hostelName") ?: "My Hostel"

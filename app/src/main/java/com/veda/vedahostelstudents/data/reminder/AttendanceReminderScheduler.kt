@@ -20,12 +20,40 @@ import java.util.TimeZone
  */
 object AttendanceReminderScheduler {
 
+    const val ACTION_REFRESH = "com.veda.vedahostelstudents.REMINDER_REFRESH"
+    private const val REFRESH_REQUEST = 7137201
     const val EXTRA_DATE = "extra_date"
     const val EXTRA_SESSION_TYPE = "extra_session_type"
     const val EXTRA_REMINDER_INDEX = "extra_reminder_index"
     const val EXTRA_TOTAL_REMINDERS = "extra_total_reminders"
     const val EXTRA_TITLE = "extra_title"
     const val EXTRA_BODY = "extra_body"
+
+    fun scheduleDailyRefresh(context: Context) {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val next = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata")).apply {
+            add(Calendar.DAY_OF_YEAR, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 10)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val intent = Intent(context, AttendanceReminderReceiver::class.java).setAction(ACTION_REFRESH)
+        val pending = PendingIntent.getBroadcast(context, REFRESH_REQUEST, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        try { manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.timeInMillis, pending) }
+        catch (_: SecurityException) { manager.set(AlarmManager.RTC_WAKEUP, next.timeInMillis, pending) }
+    }
+
+    fun cancelDailyRefresh(context: Context) {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, AttendanceReminderReceiver::class.java).setAction(ACTION_REFRESH)
+        PendingIntent.getBroadcast(context, REFRESH_REQUEST, intent,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
+            manager.cancel(it)
+            it.cancel()
+        }
+    }
 
     fun generateRequestCode(date: String, sessionType: String, index: Int): Int {
         val key = "${date}_${sessionType}_$index"

@@ -74,6 +74,13 @@ class AttendanceReminderDatabase private constructor(context: Context) :
 
     fun reminderDao(): AttendanceReminderDao = this
 
+    override suspend fun getLatestSchedule(sessionType: String): AttendanceReminderScheduleEntity? = withContext(Dispatchers.IO) {
+        val cursor = readableDatabase.query(TABLE_SCHEDULE, arrayOf("id"), "session_type = ?",
+            arrayOf(sessionType), null, null, "date DESC", "1")
+        val id = cursor.use { if (it.moveToFirst()) it.getString(0) else null }
+        id?.let { getSchedule(it) }
+    }
+
     override suspend fun insertOrUpdateSchedule(schedule: AttendanceReminderScheduleEntity) = withContext(Dispatchers.IO) {
         val values = ContentValues().apply {
             put("id", schedule.id)

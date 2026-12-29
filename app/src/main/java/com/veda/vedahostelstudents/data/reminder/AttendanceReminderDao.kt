@@ -4,6 +4,7 @@ interface AttendanceReminderDao {
     suspend fun insertOrUpdateSchedule(schedule: AttendanceReminderScheduleEntity)
     suspend fun getSchedule(id: String): AttendanceReminderScheduleEntity?
     suspend fun getSchedulesForDate(date: String): List<AttendanceReminderScheduleEntity>
+    suspend fun getLatestSchedule(sessionType: String): AttendanceReminderScheduleEntity?
     suspend fun insertOrUpdateState(state: AttendanceReminderStateEntity)
     suspend fun getState(id: String): AttendanceReminderStateEntity?
     suspend fun getStatesForDate(date: String): List<AttendanceReminderStateEntity>

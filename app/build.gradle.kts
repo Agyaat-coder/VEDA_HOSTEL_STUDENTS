@@ -44,7 +44,6 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore.ktx)
     implementation(libs.firebase.auth.ktx)
-    implementation(libs.firebase.messaging.ktx)
     implementation("com.google.firebase:firebase-functions")
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigation.compose)

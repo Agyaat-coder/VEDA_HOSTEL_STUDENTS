@@ -258,8 +258,8 @@ fun AccountActivationScreen(
                                 branch = it
                                 errorMessage = null
                             },
-                            label = "Branch",
-                            placeholder = "e.g. CSE",
+                            label = "Course / branch",
+                            placeholder = "e.g. B.Tech 2nd year CSE",
                             enabled = !isSubmitting,
                             modifier = Modifier.weight(1f),
                             leadingIcon = {

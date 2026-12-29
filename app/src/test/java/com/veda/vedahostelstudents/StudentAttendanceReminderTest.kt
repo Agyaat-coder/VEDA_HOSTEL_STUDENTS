@@ -3,6 +3,7 @@ package com.veda.vedahostelstudents
 import com.veda.vedahostelstudents.data.model.AttendanceSessionType
 import com.veda.vedahostelstudents.data.reminder.AttendanceReminderCalculator
 import com.veda.vedahostelstudents.data.reminder.AttendanceReminderScheduleEntity
+import com.veda.vedahostelstudents.data.reminder.AttendanceReminderPolicy
 import com.veda.vedahostelstudents.data.reminder.AttendanceReminderScheduler
 import com.veda.vedahostelstudents.data.reminder.AttendanceReminderStateEntity
 import org.junit.Assert.assertEquals
@@ -18,25 +19,48 @@ class StudentAttendanceReminderTest {
     fun testReminderCalculator_90MinSession() {
         val reminders = AttendanceReminderCalculator.calculateReminderTimes("07:00", "09:00")
         assertEquals(3, reminders.size)
-        assertEquals("07:10", reminders[0])
-        assertEquals("08:00", reminders[1])
-        assertEquals("08:45", reminders[2])
+        assertEquals("07:00", reminders[0])
+        assertEquals("07:10", reminders[1])
+        assertEquals("07:20", reminders[2])
     }
 
     @Test
     fun testReminderCalculator_60MinSession() {
         val reminders = AttendanceReminderCalculator.calculateReminderTimes("19:00", "20:00")
-        assertEquals(2, reminders.size)
-        assertEquals("19:10", reminders[0])
-        assertEquals("19:50", reminders[1])
+        assertEquals(listOf("19:00", "19:10", "19:20"), reminders)
     }
 
     @Test
     fun testReminderCalculator_30MinSession() {
         val reminders = AttendanceReminderCalculator.calculateReminderTimes("07:00", "07:30")
-        assertEquals(2, reminders.size)
-        assertEquals("07:05", reminders[0])
-        assertEquals("07:25", reminders[1])
+        assertEquals(listOf("07:00", "07:10", "07:20"), reminders)
+    }
+
+    @Test
+    fun testShortAndInvalidWindows() {
+        assertEquals(listOf("07:00"), AttendanceReminderCalculator.calculateReminderTimes("07:00", "07:10"))
+        assertEquals(listOf("07:00", "07:10"), AttendanceReminderCalculator.calculateReminderTimes("07:00", "07:11"))
+        assertTrue(AttendanceReminderCalculator.calculateReminderTimes("invalid", "07:30").isEmpty())
+        assertTrue(AttendanceReminderCalculator.calculateReminderTimes("07:30", "07:00").isEmpty())
+    }
+
+    @Test
+    fun testDateRolloverAndDelayedDelivery() {
+        val tz = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+        val calendar = java.util.Calendar.getInstance(tz).apply {
+            set(2026, java.util.Calendar.DECEMBER, 31, 19, 10, 0)
+            set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val now = calendar.timeInMillis
+        assertEquals(listOf("2026-12-31", "2027-01-01", "2027-01-02"),
+            AttendanceReminderPolicy.nextDates(now, 3))
+        val schedule = AttendanceReminderScheduleEntity(
+            id = "2026-12-31_EVENING", date = "2026-12-31", sessionType = "EVENING",
+            startTime = "19:00", endTime = "19:30", reminderTimes = "", scheduleHash = "")
+        assertTrue(AttendanceReminderPolicy.shouldDeliver(now, schedule, marked = false))
+        assertFalse(AttendanceReminderPolicy.shouldDeliver(now, schedule, marked = true))
+        assertFalse(AttendanceReminderPolicy.shouldDeliver(now + 30 * 60 * 1000L, schedule, marked = false))
+        assertFalse(AttendanceReminderPolicy.shouldDeliver(now + 24 * 60 * 60 * 1000L, schedule, marked = false))
     }
 
     @Test

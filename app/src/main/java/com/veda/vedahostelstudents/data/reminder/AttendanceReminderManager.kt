@@ -3,14 +3,19 @@ package com.veda.vedahostelstudents.data.reminder
 import android.content.Context
 import com.veda.vedahostelstudents.data.model.AttendanceSessionType
 import com.veda.vedahostelstudents.data.repository.AttendanceScheduleConfig
+import com.veda.vedahostelstudents.data.repository.HostelRepository
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Main Orchestrator for VEDA Local Attendance Reminders.
@@ -23,6 +28,18 @@ import java.util.TimeZone
 object AttendanceReminderManager {
 
     private var appContext: Context? = null
+    private val scheduleMutex = Mutex()
+    private const val CONTROL = "attendance_reminder_control"
+    private const val ACTIVE = "active"
+    private const val OWNER = "owner"
+    private const val HORIZON_DAYS = 8
+    private val generation = AtomicLong()
+
+    internal fun isActive(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(CONTROL, Context.MODE_PRIVATE)
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        return uid != null && prefs.getBoolean(ACTIVE, false) && prefs.getString(OWNER, null) == uid
+    }
 
     fun init(context: Context) {
         appContext = context.applicationContext
@@ -30,24 +47,26 @@ object AttendanceReminderManager {
     }
 
     fun clearAllData(context: Context) {
-        val tz = TimeZone.getTimeZone("Asia/Kolkata")
-        val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = tz }
-        val todayStr = dateSdf.format(Date())
-        try {
-            AttendanceReminderScheduler.cancelReminders(context, todayStr, AttendanceSessionType.MORNING)
-            AttendanceReminderScheduler.cancelReminders(context, todayStr, AttendanceSessionType.EVENING)
-        } catch (_: Exception) {
-            // Non-critical cleanup
-        }
+        val clearGeneration = generation.incrementAndGet()
+        context.getSharedPreferences(CONTROL, Context.MODE_PRIVATE).edit().putBoolean(ACTIVE, false).commit()
+        AttendanceReminderScheduler.cancelDailyRefresh(context)
         CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val db = AttendanceReminderDatabase.getInstance(context)
-                db.reminderDao().clearAllSchedules()
-                db.reminderDao().clearAllStates()
-            } catch (_: Exception) {
-                // Non-critical cleanup
+            scheduleMutex.withLock {
+                if (generation.get() != clearGeneration) return@withLock
+                clearLocked(context)
+                context.getSharedPreferences(CONTROL, Context.MODE_PRIVATE).edit().remove(OWNER).apply()
             }
         }
+    }
+
+    private suspend fun clearLocked(context: Context) {
+        AttendanceReminderPolicy.nextDates(System.currentTimeMillis(), HORIZON_DAYS).forEach { day ->
+            AttendanceReminderScheduler.cancelReminders(context, day, AttendanceSessionType.MORNING)
+            AttendanceReminderScheduler.cancelReminders(context, day, AttendanceSessionType.EVENING)
+        }
+        val dao = AttendanceReminderDatabase.getInstance(context).reminderDao()
+        dao.clearAllSchedules()
+        dao.clearAllStates()
     }
 
     private fun cleanUpOldRecords(context: Context) {
@@ -70,51 +89,66 @@ object AttendanceReminderManager {
     }
 
     fun onScheduleUpdated(context: Context, scheduleConfig: AttendanceScheduleConfig) {
-        if (!scheduleConfig.isConfigured) return
+        val student = HostelRepository.student.value
+        if (!student.isActivated || student.hostelId != scheduleConfig.hostelId) return
+        if (!scheduleConfig.isConfigured) {
+            clearAllData(context)
+            return
+        }
+        val times = listOf(scheduleConfig.morningStart, scheduleConfig.morningEnd,
+            scheduleConfig.eveningStart, scheduleConfig.eveningEnd)
+        if (times.any { it.isBlank() } ||
+            AttendanceReminderCalculator.calculateReminderTimes(times[0], times[1]).isEmpty() ||
+            AttendanceReminderCalculator.calculateReminderTimes(times[2], times[3]).isEmpty()) {
+            clearAllData(context)
+            return
+        }
 
-        val mStart = scheduleConfig.morningStart
-        val mEnd = scheduleConfig.morningEnd
-        val eStart = scheduleConfig.eveningStart
-        val eEnd = scheduleConfig.eveningEnd
-
-        if (mStart.isBlank() || mEnd.isBlank() || eStart.isBlank() || eEnd.isBlank()) return
-
-        val timeZoneId = scheduleConfig.timezone.ifBlank { "Asia/Kolkata" }
-        val tz = TimeZone.getTimeZone(timeZoneId)
-        val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { timeZone = tz }
-        val todayStr = dateSdf.format(Date())
-
-        val scheduleHash = "${mStart}_${mEnd}_${eStart}_${eEnd}"
-
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val sequence = generation.incrementAndGet()
         CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val db = AttendanceReminderDatabase.getInstance(context)
+            scheduleMutex.withLock {
+                if (generation.get() != sequence || FirebaseAuth.getInstance().currentUser?.uid != uid) return@withLock
+                val prefs = context.getSharedPreferences(CONTROL, Context.MODE_PRIVATE)
+                if (prefs.getString(OWNER, null)?.let { it != uid } == true) clearLocked(context)
+                prefs.edit().putString(OWNER, uid).putBoolean(ACTIVE, true).commit()
+                if (!isActive(context)) return@withLock
+                scheduleHorizon(context, times)
+            }
+        }
+    }
 
-                // 1. Process Morning Session
-                processSessionSchedule(
-                    context = context,
-                    db = db,
-                    dateStr = todayStr,
-                    sessionType = AttendanceSessionType.MORNING,
-                    startTime = mStart,
-                    endTime = mEnd,
-                    scheduleHash = scheduleHash,
-                    timeZoneId = timeZoneId
-                )
+    fun restoreCachedSchedule(context: Context) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val prefs = context.getSharedPreferences(CONTROL, Context.MODE_PRIVATE)
+        if (prefs.getString(OWNER, null)?.let { it != uid } == true) return
+        prefs.edit().putString(OWNER, uid).putBoolean(ACTIVE, true).apply()
+        CoroutineScope(Dispatchers.IO).launch {
+            try { restoreOffline(context) } catch (_: Exception) { }
+        }
+    }
 
-                // 2. Process Evening Session
-                processSessionSchedule(
-                    context = context,
-                    db = db,
-                    dateStr = todayStr,
-                    sessionType = AttendanceSessionType.EVENING,
-                    startTime = eStart,
-                    endTime = eEnd,
-                    scheduleHash = scheduleHash,
-                    timeZoneId = timeZoneId
-                )
-            } catch (_: Exception) {
-                // Ignore schedule processing error
+    private suspend fun scheduleHorizon(context: Context, times: List<String>) {
+        val db = AttendanceReminderDatabase.getInstance(context)
+        val hash = times.joinToString("_") + "_v2"
+        AttendanceReminderPolicy.nextDates(System.currentTimeMillis(), HORIZON_DAYS).forEach { day ->
+            if (!isActive(context)) return
+            processSessionSchedule(context, db, day, AttendanceSessionType.MORNING, times[0], times[1], hash, "Asia/Kolkata")
+            processSessionSchedule(context, db, day, AttendanceSessionType.EVENING, times[2], times[3], hash, "Asia/Kolkata")
+        }
+        if (isActive(context)) AttendanceReminderScheduler.scheduleDailyRefresh(context)
+    }
+
+    suspend fun restoreOffline(context: Context) {
+        scheduleMutex.withLock {
+            if (!isActive(context)) return
+            val dao = AttendanceReminderDatabase.getInstance(context).reminderDao()
+            val morning = dao.getLatestSchedule("MORNING")
+            val evening = dao.getLatestSchedule("EVENING")
+            if (morning != null && evening != null) {
+                scheduleHorizon(context, listOf(morning.startTime, morning.endTime, evening.startTime, evening.endTime))
+            } else {
+                AttendanceReminderScheduler.scheduleDailyRefresh(context)
             }
         }
     }
@@ -155,7 +189,7 @@ object AttendanceReminderManager {
 
         // Check local state
         val state = db.reminderDao().getState(scheduleId)
-        val isHandled = state != null && (state.appOpenedDuringSession || state.attendanceMarked || state.remindersCancelled)
+        val isHandled = state?.attendanceMarked == true
 
         if (!isHandled && calculatedTimes.isNotEmpty()) {
             AttendanceReminderScheduler.scheduleReminders(
@@ -177,85 +211,6 @@ object AttendanceReminderManager {
                 updatedAt = System.currentTimeMillis()
             )
             db.reminderDao().insertOrUpdateState(updatedState)
-        }
-    }
-
-    fun onAppForegroundOpened(context: Context, scheduleConfig: AttendanceScheduleConfig? = null) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val db = AttendanceReminderDatabase.getInstance(context)
-                val tz = TimeZone.getTimeZone("Asia/Kolkata")
-                val cal = Calendar.getInstance(tz)
-                val currentMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-
-                val dateSdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).apply { timeZone = tz }
-                val todayStr = dateSdf.format(cal.time)
-
-                // Read schedule from parameter, or DB, or HostelRepository
-                val mStartMins: Int
-                val mEndMins: Int
-                val eStartMins: Int
-                val eEndMins: Int
-
-                if (scheduleConfig != null && scheduleConfig.isConfigured) {
-                    mStartMins = AttendanceReminderCalculator.parseTimeToMins(scheduleConfig.morningStart)
-                    mEndMins = AttendanceReminderCalculator.parseTimeToMins(scheduleConfig.morningEnd)
-                    eStartMins = AttendanceReminderCalculator.parseTimeToMins(scheduleConfig.eveningStart)
-                    eEndMins = AttendanceReminderCalculator.parseTimeToMins(scheduleConfig.eveningEnd)
-                } else {
-                    val mSched = db.reminderDao().getSchedule("${todayStr}_MORNING")
-                    val eSched = db.reminderDao().getSchedule("${todayStr}_EVENING")
-
-                    if (mSched != null && eSched != null) {
-                        mStartMins = AttendanceReminderCalculator.parseTimeToMins(mSched.startTime)
-                        mEndMins = AttendanceReminderCalculator.parseTimeToMins(mSched.endTime)
-                        eStartMins = AttendanceReminderCalculator.parseTimeToMins(eSched.startTime)
-                        eEndMins = AttendanceReminderCalculator.parseTimeToMins(eSched.endTime)
-                    } else {
-                        return@launch
-                    }
-                }
-
-                // MORNING SESSION CHECK
-                if (com.veda.vedahostelstudents.data.repository.StudentAttendanceRepository.isMinuteInWindow(currentMins, mStartMins, mEndMins)) {
-                    val stateId = "${todayStr}_MORNING"
-                    val state = db.reminderDao().getState(stateId) ?: AttendanceReminderStateEntity(
-                        id = stateId,
-                        date = todayStr,
-                        sessionType = "MORNING"
-                    )
-
-                    val updatedState = state.copy(
-                        appOpenedDuringSession = true,
-                        remindersCancelled = true,
-                        updatedAt = System.currentTimeMillis()
-                    )
-                    db.reminderDao().insertOrUpdateState(updatedState)
-
-                    AttendanceReminderScheduler.cancelReminders(context, todayStr, AttendanceSessionType.MORNING)
-                }
-
-                // EVENING SESSION CHECK
-                if (com.veda.vedahostelstudents.data.repository.StudentAttendanceRepository.isMinuteInWindow(currentMins, eStartMins, eEndMins)) {
-                    val stateId = "${todayStr}_EVENING"
-                    val state = db.reminderDao().getState(stateId) ?: AttendanceReminderStateEntity(
-                        id = stateId,
-                        date = todayStr,
-                        sessionType = "EVENING"
-                    )
-
-                    val updatedState = state.copy(
-                        appOpenedDuringSession = true,
-                        remindersCancelled = true,
-                        updatedAt = System.currentTimeMillis()
-                    )
-                    db.reminderDao().insertOrUpdateState(updatedState)
-
-                    AttendanceReminderScheduler.cancelReminders(context, todayStr, AttendanceSessionType.EVENING)
-                }
-            } catch (_: Exception) {
-                // Ignore failure
-            }
         }
     }
 

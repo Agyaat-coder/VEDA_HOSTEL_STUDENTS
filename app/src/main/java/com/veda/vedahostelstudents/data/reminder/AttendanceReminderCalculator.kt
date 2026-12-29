@@ -5,41 +5,22 @@ import java.util.Locale
 /**
  * Deterministic reminder calculation algorithm for VEDA local attendance reminders.
  *
- * Adapts to session duration without hardcoding times:
- * - SESSION >= 90 MINUTES: start + 10m, midpoint, end - 15m
- * - SESSION BETWEEN 45 AND 90 MINUTES: start + 10m, end - 10m
- * - SESSION < 45 MINUTES: shortly after start, shortly before end
+ * At the session start, ten minutes later and twenty minutes later, with
+ * reminders at or after the end excluded.
  */
 object AttendanceReminderCalculator {
 
     fun calculateReminderTimes(startTime24: String, endTime24: String): List<String> {
+        val timePattern = Regex("^(?:[01][0-9]|2[0-3]):[0-5][0-9]$")
+        if (!timePattern.matches(startTime24.trim()) || !timePattern.matches(endTime24.trim())) return emptyList()
         val startMins = parseTimeToMins(startTime24)
         val endMins = parseTimeToMins(endTime24)
 
         val duration = endMins - startMins
         if (duration <= 0) return emptyList()
 
-        val candidatesMins = mutableListOf<Int>()
-
-        when {
-            duration >= 90 -> {
-                candidatesMins.add(startMins + 10)
-                candidatesMins.add(startMins + (duration / 2))
-                candidatesMins.add(endMins - 15)
-            }
-            duration in 45..89 -> {
-                candidatesMins.add(startMins + 10)
-                candidatesMins.add(endMins - 10)
-            }
-            else -> {
-                val offset = kotlin.math.min(5, kotlin.math.max(2, duration / 6))
-                candidatesMins.add(startMins + offset)
-                candidatesMins.add(endMins - offset)
-            }
-        }
-
-        return candidatesMins
-            .filter { it > startMins && it < endMins }
+        return listOf(startMins, startMins + 10, startMins + 20)
+            .filter { it >= startMins && it < endMins }
             .distinct()
             .sorted()
             .map { formatMinsToTime(it) }

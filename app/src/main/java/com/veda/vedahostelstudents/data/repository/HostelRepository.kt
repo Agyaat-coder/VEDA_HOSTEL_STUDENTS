@@ -169,7 +169,6 @@ object HostelRepository {
         StudentNotificationPreferences.init(context)
         StudentNotificationManager.createNotificationChannels(context)
         com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.init(context)
-        com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(context)
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         _appearancePreference.value = prefs.getString(KEY_APPEARANCE_PREFERENCE, "System") ?: "System"
@@ -202,9 +201,9 @@ object HostelRepository {
             val address = prefs.getString(KEY_ADDRESS, "") ?: ""
             val room = prefs.getString(KEY_ROOM_NUMBER, "") ?: ""
             val floor = prefs.getString(KEY_FLOOR_NUMBER, "") ?: ""
-            val course = prefs.getString(KEY_COURSE, "B.Tech") ?: "B.Tech"
+            val course = prefs.getString(KEY_COURSE, "") ?: ""
             val branch = prefs.getString(KEY_BRANCH, "General") ?: "General"
-            val year = prefs.getString(KEY_YEAR, "1st Year") ?: "1st Year"
+            val year = prefs.getString(KEY_YEAR, "") ?: ""
             val warden = prefs.getString(KEY_WARDEN_NAME, "Warden") ?: "Warden"
 
             _student.value = Student(
@@ -238,6 +237,7 @@ object HostelRepository {
             )
 
             if (hostelId.isNotBlank() && id.isNotBlank()) {
+                com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.restoreCachedSchedule(context)
                 startRealtimeListeners(context, hostelId, id)
             }
         } else {
@@ -321,9 +321,9 @@ object HostelRepository {
                 val fl = snapshot.getString("floor") ?: ""
                 val ph = snapshot.getString("phone") ?: ""
                 val em = snapshot.getString("email") ?: ""
-                val crs = snapshot.getString("course") ?: "B.Tech"
+                val crs = snapshot.getString("course") ?: ""
                 val br = snapshot.getString("branch") ?: "General"
-                val yr = snapshot.getString("year") ?: "1st Year"
+                val yr = snapshot.getString("year") ?: ""
 
                 val updatedStudent = _student.value.copy(
                     id = studentId,
@@ -420,6 +420,7 @@ object HostelRepository {
                         )
                         _attendanceSchedule.value = unconfiguredSched
                         recalculateActiveSessionState(unconfiguredSched)
+                        com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onScheduleUpdated(context, unconfiguredSched)
                     }
                     return@addSnapshotListener
                 }
@@ -430,7 +431,8 @@ object HostelRepository {
                 val eEnd = snapshot.getString("eveningEnd") ?: ""
                 val tz = snapshot.getString("timezone")?.ifBlank { IST_ZONE_ID } ?: IST_ZONE_ID
 
-                val isConfigured = mStart.isNotBlank() && mEnd.isNotBlank() &&
+                val isConfigured = snapshot.getBoolean("isConfigured") != false &&
+                    mStart.isNotBlank() && mEnd.isNotBlank() &&
                     eStart.isNotBlank() && eEnd.isNotBlank()
 
                 val sched = AttendanceScheduleConfig(
@@ -446,7 +448,6 @@ object HostelRepository {
                 recalculateActiveSessionState(sched)
                 StudentAttendanceRepository.refreshAttendanceHistory()
                 com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onScheduleUpdated(context, sched)
-                com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(context, sched)
             }
 
         // 4. Real-Time Notices Listener (rule-compliant query: isActive == true && isPublished == true; sorted client-side)
