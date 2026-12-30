@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.PeopleOutline
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,8 @@ import com.veda.vedahostelstudents.ui.theme.VedaTheme
 fun HostelContactsScreen(
     contacts: List<ContactInfo>,
     loading: Boolean = false,
+    error: String? = null,
+    onRetry: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -99,6 +102,11 @@ fun HostelContactsScreen(
 
         if (loading && contacts.isEmpty()) {
             com.veda.vedahostelstudents.ui.components.LoadingRows("Loading hostel contacts")
+        } else if (error != null && contacts.isEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)) {
+                Text(error, color = VedaMuted, style = VedaTheme.typography.body)
+                TextButton(onClick = onRetry) { Text("Try again", color = VedaPrimary) }
+            }
         } else if (contacts.isEmpty()) {
             VedaEmptyState(
                 title = "No contacts available",
