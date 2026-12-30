@@ -40,6 +40,7 @@ import androidx.navigation.compose.rememberNavController
 import com.google.firebase.auth.FirebaseAuth
 import com.veda.vedahostelstudents.data.repository.HostelRepository
 import com.veda.vedahostelstudents.data.repository.StudentAttendanceRepository
+import com.veda.vedahostelstudents.reminder.LocalCheckReminder
 import com.veda.vedahostelstudents.ui.components.BottomTab
 import com.veda.vedahostelstudents.ui.components.VedaBottomBar
 import com.veda.vedahostelstudents.ui.screens.activation.AccountActivationScreen
@@ -103,6 +104,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     val attendanceReminders by HostelRepository.attendanceRemindersEnabled.collectAsState()
     val noticeAlerts by HostelRepository.noticeAlertsEnabled.collectAsState()
     val announcements by HostelRepository.announcementsEnabled.collectAsState()
+    val checkReminderEnabled by LocalCheckReminder.enabled.collectAsState()
     val appearancePref by HostelRepository.appearancePreference.collectAsState()
 
     val unreadNoticesCount = notices.count { it.isUnread }
@@ -602,6 +604,8 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                 attendanceReminders = attendanceReminders,
                 noticeAlerts = noticeAlerts,
                 announcements = announcements,
+                checkReminderEnabled = checkReminderEnabled,
+                onToggleCheckReminder = { LocalCheckReminder.setEnabled(context, it) },
                 onToggleAttendanceReminders = { HostelRepository.setAttendanceReminders(context, it) },
                 onToggleNoticeAlerts = { HostelRepository.setNoticeAlerts(context, it) },
                 onToggleAnnouncements = { HostelRepository.setAnnouncements(context, it) },
