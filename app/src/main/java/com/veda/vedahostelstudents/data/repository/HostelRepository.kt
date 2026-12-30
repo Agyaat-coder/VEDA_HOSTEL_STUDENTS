@@ -136,6 +136,8 @@ object HostelRepository {
 
     private val _isNoticesLoading = MutableStateFlow(false)
     val isNoticesLoading: StateFlow<Boolean> = _isNoticesLoading.asStateFlow()
+    private val _noticesError = MutableStateFlow<String?>(null)
+    val noticesError: StateFlow<String?> = _noticesError.asStateFlow()
 
     // Contacts State
     private val _contacts = MutableStateFlow<List<ContactInfo>>(emptyList())
@@ -143,6 +145,8 @@ object HostelRepository {
 
     private val _isContactsLoading = MutableStateFlow(false)
     val isContactsLoading: StateFlow<Boolean> = _isContactsLoading.asStateFlow()
+    private val _contactsError = MutableStateFlow<String?>(null)
+    val contactsError: StateFlow<String?> = _contactsError.asStateFlow()
 
     // Mess Menu State
     private val _weeklyMessMenus = MutableStateFlow<Map<String, MessDayMenu>>(emptyMap())
@@ -153,6 +157,8 @@ object HostelRepository {
 
     private val _isMessLoading = MutableStateFlow(false)
     val isMessLoading: StateFlow<Boolean> = _isMessLoading.asStateFlow()
+    private val _messError = MutableStateFlow<String?>(null)
+    val messError: StateFlow<String?> = _messError.asStateFlow()
 
     private var appContext: Context? = null
     private var hasLoadedNotices = false
@@ -447,9 +453,15 @@ object HostelRepository {
                 if (activeHostelId != hostelId || activeStudentId != studentId ||
                     FirebaseAuth.getInstance().currentUser?.uid != listenerUid) return@addSnapshotListener
                 if (error != null || snapshot == null) {
+                    _noticesError.value = when (error?.code) {
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED -> "You do not have permission to view these notices."
+                        FirebaseFirestoreException.Code.UNAVAILABLE -> "Notices are temporarily unavailable. Check your connection and retry."
+                        else -> "Unable to load notices right now. Please retry."
+                    }
                     _isNoticesLoading.value = false
                     return@addSnapshotListener
                 }
+                _noticesError.value = null
 
                 val tz = TimeZone.getTimeZone(IST_ZONE_ID)
                 val dateOnlyFormatter = SimpleDateFormat("dd MMM yyyy", Locale.US).apply {
@@ -624,9 +636,15 @@ object HostelRepository {
             .addSnapshotListener { snapshot, error ->
                 if (activeHostelId != hostelId) return@addSnapshotListener
                 if (error != null || snapshot == null) {
+                    _contactsError.value = when (error?.code) {
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED -> "You do not have permission to view hostel contacts."
+                        FirebaseFirestoreException.Code.UNAVAILABLE -> "Contacts are temporarily unavailable. Check your connection and retry."
+                        else -> "Unable to load hostel contacts right now. Please retry."
+                    }
                     _isContactsLoading.value = false
                     return@addSnapshotListener
                 }
+                _contactsError.value = null
 
                 val contactList = snapshot.documents.mapNotNull { doc ->
                     try {
@@ -689,9 +707,15 @@ object HostelRepository {
         messMenuListener = scopedQuery.addSnapshotListener { snapshot, error ->
                 if (activeHostelId != hostelId || messMenuScope != desiredScope) return@addSnapshotListener
                 if (error != null || snapshot == null) {
+                    _messError.value = when (error?.code) {
+                        FirebaseFirestoreException.Code.PERMISSION_DENIED -> "You do not have permission to view the mess menu."
+                        FirebaseFirestoreException.Code.UNAVAILABLE -> "The mess menu is temporarily unavailable. Check your connection and retry."
+                        else -> "Unable to load the mess menu right now. Please retry."
+                    }
                     _isMessLoading.value = false
                     return@addSnapshotListener
                 }
+                _messError.value = null
 
                 val resultMap = mutableMapOf<String, MessDayMenu>()
 
@@ -820,6 +844,14 @@ object HostelRepository {
         }
     }
 
+    fun retryContentListeners() {
+        val context = appContext ?: return
+        val hostelId = activeHostelId ?: return
+        val studentId = activeStudentId ?: return
+        stopRealtimeListeners()
+        startRealtimeListeners(context, hostelId, studentId)
+    }
+
     fun stopRealtimeListeners() {
         studentListener?.remove()
         studentListener = null
@@ -848,6 +880,9 @@ object HostelRepository {
         _isHistoryLoading.value = false
         _historyError.value = null
         _notices.value = emptyList()
+        _noticesError.value = null
+        _contactsError.value = null
+        _messError.value = null
         _contacts.value = emptyList()
         _weeklyMessMenus.value = emptyMap()
         _messMenu.value = MessDayMenu(isPublished = false)
