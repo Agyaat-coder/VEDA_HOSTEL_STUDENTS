@@ -1,5 +1,12 @@
 package com.veda.vedahostelstudents.ui.screens.profile
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,11 +30,17 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,6 +72,18 @@ fun NotificationsScreen(
     onToggleAnnouncements: (Boolean) -> Unit,
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    var notificationsAllowed by remember {
+        mutableStateOf(
+            NotificationManagerCompat.from(context).areNotificationsEnabled() &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
+        )
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsAllowed = granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -90,8 +115,8 @@ fun NotificationsScreen(
             )
             Spacer(modifier = Modifier.width(VedaSpacingInstance.sm))
             VedaStatusBadge(
-                text = "Active",
-                style = VedaStatusStyle.SUCCESS
+                text = if (notificationsAllowed) "Permission on" else "Permission off",
+                style = if (notificationsAllowed) VedaStatusStyle.SUCCESS else VedaStatusStyle.WARNING
             )
         }
 
@@ -110,6 +135,16 @@ fun NotificationsScreen(
             style = VedaTheme.typography.bodySecondary,
             color = VedaMuted
         )
+
+        if (!notificationsAllowed) {
+            TextButton(onClick = {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+                }
+            }) { Text("Enable Android notifications", color = VedaPrimary) }
+        }
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
