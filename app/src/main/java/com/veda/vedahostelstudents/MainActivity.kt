@@ -33,6 +33,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         HostelRepository.init(applicationContext)
+        com.veda.vedahostelstudents.reminder.LocalCheckReminder.init(applicationContext)
         currentIntentState.value = intent
 
         requestNotificationPermissionIfNeeded()
