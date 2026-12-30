@@ -64,8 +64,8 @@ fun HostelNoticesScreen(
 ) {
     var selectedNoticeForDialog by remember { mutableStateOf<Notice?>(null) }
 
-    androidx.compose.runtime.LaunchedEffect(requestedId, notices, loading) {
-        if (!requestedId.isNullOrBlank() && !loading) {
+    androidx.compose.runtime.LaunchedEffect(requestedId, notices, loading, error) {
+        if (!requestedId.isNullOrBlank() && !loading && error == null) {
             selectedNoticeForDialog = notices.find { it.id == requestedId || it.noticeId == requestedId }
             selectedNoticeForDialog?.let(onNoticeClick)
             onHandled()
