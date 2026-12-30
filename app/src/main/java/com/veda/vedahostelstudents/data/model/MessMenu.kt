@@ -14,5 +14,6 @@ data class MessDayMenu(
     val dayName: String = "Today",
     val dateText: String = "Today",
     val meals: List<MealItem> = emptyList(),
+    val specialNote: String = "",
     val isPublished: Boolean = true
 )

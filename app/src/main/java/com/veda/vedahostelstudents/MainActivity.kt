@@ -70,6 +70,16 @@ class MainActivity : ComponentActivity() {
         com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(applicationContext)
     }
 
+    override fun onStart() {
+        super.onStart()
+        com.veda.vedahostelstudents.reminder.LocalCheckReminder.onOpened(applicationContext)
+    }
+
+    override fun onStop() {
+        com.veda.vedahostelstudents.reminder.LocalCheckReminder.onClosed(applicationContext)
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(applicationContext)

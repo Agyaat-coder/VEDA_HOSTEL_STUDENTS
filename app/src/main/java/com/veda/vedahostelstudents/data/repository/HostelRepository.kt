@@ -740,6 +740,7 @@ object HostelRepository {
                         dayName = dayKey,
                         dateText = "",
                         meals = mealsList,
+                        specialNote = doc.getString("specialNote").orEmpty(),
                         isPublished = true
                     )
 

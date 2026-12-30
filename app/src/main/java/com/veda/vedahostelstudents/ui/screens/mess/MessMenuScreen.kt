@@ -63,6 +63,7 @@ fun MessMenuScreen(
     val dayOptions = remember { listOf("Yesterday", "Today", "Tomorrow") }
     var selectedDayIndex by remember { mutableIntStateOf(1) } // "Today" by default
 
+    val student by HostelRepository.student.collectAsState()
     val weeklyMap by HostelRepository.weeklyMessMenus.collectAsState()
 
     val currentDisplayedMenu = remember(weeklyMap, selectedDayIndex) {
@@ -117,6 +118,8 @@ fun MessMenuScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
+        MessEditorPanel(student.hostelId, student.id.ifBlank { student.studentId })
+
         // Yesterday / Today / Tomorrow Day Selector (Pages 26 & 32)
         SegmentedControl(
             items = dayOptions,
@@ -144,7 +147,7 @@ fun MessMenuScreen(
                 }
 
                 // SPECIAL NOTE CARD (Pages 26 & 32)
-                item {
+                if (currentDisplayedMenu.specialNote.isNotBlank()) item {
                     VedaCard(
                         modifier = Modifier.fillMaxWidth(),
                         backgroundColor = VedaSurface,
@@ -160,7 +163,7 @@ fun MessMenuScreen(
                             )
                             Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
                             Text(
-                                text = "Please bring your own water bottle. Menu may change with ingredient availability.",
+                                text = currentDisplayedMenu.specialNote,
                                 style = VedaTheme.typography.bodySecondary,
                                 color = VedaMuted
                             )

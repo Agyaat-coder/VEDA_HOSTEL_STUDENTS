@@ -35,6 +35,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.10.0")
     constraints {
         implementation("androidx.fragment:fragment:1.8.6") {
             because("Upgrades transitive fragment 1.1.0 from play-services-basement for ActivityResult API safety")
