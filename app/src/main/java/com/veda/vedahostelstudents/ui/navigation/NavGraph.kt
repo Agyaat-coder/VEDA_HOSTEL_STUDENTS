@@ -293,6 +293,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
             LaunchedEffect(currentTab, student.hostelId) {
                 if (currentTab == BottomTab.HOSTEL || currentTab == BottomTab.ME) HostelRepository.ensureHostelInfo()
                 if (currentTab == BottomTab.HOSTEL) HostelRepository.ensureContacts()
+                if (currentTab == BottomTab.ACTIVITY) StudentAttendanceRepository.ensureRecentAttendanceListener()
             }
             LaunchedEffect(student.hostelId) {
                 while (true) {
@@ -506,7 +507,8 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Attendance Success Confirmation Screen
         composable(Screen.AttendanceSuccess.route) {
-            val saved = attendanceHistory.firstOrNull { it.sessionId == receipt.getOrNull(3) }
+            val saved = currentSessionRecord?.takeIf { it.sessionId == receipt.getOrNull(3) }
+                ?: attendanceHistory.firstOrNull { it.sessionId == receipt.getOrNull(3) }
             AttendanceSuccessScreen(
                 sessionTitle = receipt.getOrNull(1) ?: "Attendance",
                 dateTimeText = saved?.dateTimeText?.takeIf { it.isNotBlank() } ?: receipt.getOrNull(2).orEmpty(),

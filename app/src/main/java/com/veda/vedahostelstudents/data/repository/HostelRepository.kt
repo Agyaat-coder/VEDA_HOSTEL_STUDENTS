@@ -278,6 +278,7 @@ object HostelRepository {
         stopRealtimeListeners()
         activeHostelId = hostelId
         activeStudentId = studentId
+        StudentAttendanceRepository.bindAttendanceScope(hostelId, studentId)
         appContext = context.applicationContext
 
         _weeklyMessMenus.value = emptyMap()
@@ -393,6 +394,8 @@ object HostelRepository {
             .collection("attendanceSchedule")
             .document("config")
             .addSnapshotListener { snapshot, error ->
+                if (activeHostelId != hostelId || activeStudentId != studentId ||
+                    FirebaseAuth.getInstance().currentUser?.uid != listenerUid) return@addSnapshotListener
                 if (error != null) {
                     // Preserve cached schedule during transient network errors
                     return@addSnapshotListener
@@ -430,7 +433,6 @@ object HostelRepository {
                 )
                 _attendanceSchedule.value = sched
                 recalculateActiveSessionState(sched)
-                StudentAttendanceRepository.refreshAttendanceHistory()
                 com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onScheduleUpdated(context, sched)
                 com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAppForegroundOpened(context, sched)
             }
@@ -442,6 +444,8 @@ object HostelRepository {
             .whereEqualTo("isActive", true)
             .whereEqualTo("isPublished", true)
             .addSnapshotListener { snapshot, error ->
+                if (activeHostelId != hostelId || activeStudentId != studentId ||
+                    FirebaseAuth.getInstance().currentUser?.uid != listenerUid) return@addSnapshotListener
                 if (error != null || snapshot == null) {
                     _isNoticesLoading.value = false
                     return@addSnapshotListener
@@ -545,7 +549,6 @@ object HostelRepository {
 
         // Contacts and the weekly menu are requested only by screens that use them.
         ensureMessMenu()
-        StudentAttendanceRepository.startAttendanceHistoryListener(hostelId, studentId)
     }
 
     fun ensureHostelInfo() {
@@ -834,6 +837,19 @@ object HostelRepository {
         activeHostelId = null
         activeStudentId = null
         StudentAttendanceRepository.stopAttendanceHistoryListener()
+        // Session and attendance state belongs to the detached membership, not the next account.
+        _attendanceSchedule.value = AttendanceScheduleConfig()
+        _activeSession.value = null
+        _nextSessionInfo.value = null
+        _currentSessionRecord.value = null
+        _hasMarkedCurrentSession.value = false
+        _attendanceHistory.value = emptyList()
+        _isHistoryLoading.value = false
+        _historyError.value = null
+        _notices.value = emptyList()
+        _contacts.value = emptyList()
+        _weeklyMessMenus.value = emptyMap()
+        _messMenu.value = MessDayMenu(isPublished = false)
     }
 
     fun recalculateActiveSessionState(sched: AttendanceScheduleConfig) {
@@ -842,6 +858,7 @@ object HostelRepository {
             sched.eveningStart.isBlank() || sched.eveningEnd.isBlank()
         ) {
             _activeSession.value = null
+            StudentAttendanceRepository.watchCurrentSession(null)
             _nextSessionInfo.value = null
             _hasMarkedCurrentSession.value = false
             _currentSessionRecord.value = null
@@ -887,7 +904,8 @@ object HostelRepository {
                     title = "Evening Attendance",
                     timeRangeText = "$formattedEStart – $formattedEEnd"
                 )
-                checkIfAlreadyMarked(sess.id)
+                StudentAttendanceRepository.watchCurrentSession(sess.id)
+                if (!StudentAttendanceRepository.hasDedicatedCurrentSession(sess.id)) checkIfAlreadyMarked(sess.id)
             }
             StudentAttendanceRepository.isMinuteInWindow(currentMins, eStart, eEnd) -> {
                 val sess = AttendanceSession(
@@ -907,10 +925,12 @@ object HostelRepository {
                     title = "Morning Attendance (Tomorrow)",
                     timeRangeText = "$formattedMStart – $formattedMEnd"
                 )
-                checkIfAlreadyMarked(sess.id)
+                StudentAttendanceRepository.watchCurrentSession(sess.id)
+                if (!StudentAttendanceRepository.hasDedicatedCurrentSession(sess.id)) checkIfAlreadyMarked(sess.id)
             }
             else -> {
                 _activeSession.value = null
+                StudentAttendanceRepository.watchCurrentSession(null)
                 _hasMarkedCurrentSession.value = false
                 _currentSessionRecord.value = null
 
@@ -998,9 +1018,21 @@ object HostelRepository {
         _isHistoryLoading.value = false
         _historyError.value = null
         val active = _activeSession.value
-        if (active != null) {
+        if (active != null && !StudentAttendanceRepository.hasDedicatedCurrentSession(active.id)) {
             checkIfAlreadyMarked(active.id)
         }
+    }
+
+    fun updateCurrentSessionRecord(sessionId: String, record: AttendanceRecord?) {
+        if (_activeSession.value?.id != sessionId) return
+        _currentSessionRecord.value = record
+        _hasMarkedCurrentSession.value = record != null
+    }
+
+    fun confirmCurrentSessionRecord(sessionId: String, record: AttendanceRecord) {
+        if (_activeSession.value?.id != sessionId) return
+        // A server listener may already have supplied the real timestamp.
+        if (_currentSessionRecord.value?.sessionId != sessionId) updateCurrentSessionRecord(sessionId, record)
     }
 
     fun setHasMarkedCurrentSession(hasMarked: Boolean) {

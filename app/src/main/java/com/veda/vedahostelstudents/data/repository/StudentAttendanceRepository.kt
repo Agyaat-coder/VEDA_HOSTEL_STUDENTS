@@ -41,7 +41,12 @@ object StudentAttendanceRepository {
     private var historyListener: ListenerRegistration? = null
     private var activeHistoryHostelId: String? = null
     private var activeHistoryStudentId: String? = null
-    private const val RECENT_LIMIT = 2L
+    // Lexicographic ID order puts MORNING before EVENING on the same date.
+    // Read one extra row on demand so the latest two real sessions are not lost at a date boundary.
+    private const val RECENT_LIMIT = 3L
+    private var currentSessionListener: ListenerRegistration? = null
+    private var watchedSessionId: String? = null
+    private var currentSessionFallback = false
     private const val HISTORY_PAGE_SIZE = 20L
     private var generation = 0
     private val _historyPage = MutableStateFlow(HistoryPage())
@@ -156,7 +161,13 @@ object StudentAttendanceRepository {
                 return Result.failure(Exception("Attendance is still syncing. Wait for confirmation before trying again."))
             }
 
-            HostelRepository.setHasMarkedCurrentSession(true)
+            if (auth.currentUser?.uid == user.uid &&
+                HostelRepository.student.value.hostelId == hostelId &&
+                HostelRepository.student.value.id.ifBlank { HostelRepository.student.value.studentId } == studentId) {
+                HostelRepository.confirmCurrentSessionRecord(sessionId, AttendanceRecord(
+                    id = recordId, sessionId = sessionId, sessionType = sessionType, status = status
+                ))
+            }
             com.veda.vedahostelstudents.data.reminder.AttendanceReminderManager.onAttendanceMarked(context, sessionType)
             Result.success(Unit)
         } catch (e: CancellationException) {
@@ -187,10 +198,9 @@ object StudentAttendanceRepository {
 
     fun retryHistory() {
         if (HostelRepository.isHistoryLoading.value) return
-        val hostel = activeHistoryHostelId ?: return
-        val student = activeHistoryStudentId ?: return
-        stopAttendanceHistoryListener()
-        startAttendanceHistoryListener(hostel, student)
+        historyListener?.remove()
+        historyListener = null
+        ensureRecentAttendanceListener()
     }
 
     private fun historyQuery(hostelId: String, studentId: String) =
@@ -198,16 +208,60 @@ object StudentAttendanceRepository {
             .whereEqualTo("studentId", studentId)
             .orderBy(FieldPath.documentId(), Query.Direction.DESCENDING)
 
-    // Only the latest two records are subscribed to during ordinary app use.
-    fun startAttendanceHistoryListener(hostelId: String, studentId: String) {
+    // Bind the membership without starting a query. Outside an attendance window,
+    // the Today screen does not need any attendance records.
+    fun bindAttendanceScope(hostelId: String, studentId: String) {
         if (hostelId.isBlank() || studentId.isBlank()) return
-        if (activeHistoryHostelId == hostelId && activeHistoryStudentId == studentId && historyListener != null) {
-            return
-        }
-
+        if (activeHistoryHostelId == hostelId && activeHistoryStudentId == studentId) return
         stopAttendanceHistoryListener()
         activeHistoryHostelId = hostelId
         activeHistoryStudentId = studentId
+    }
+
+    fun hasDedicatedCurrentSession(sessionId: String): Boolean =
+        watchedSessionId == sessionId && currentSessionListener != null && !currentSessionFallback
+
+    // An active session only needs its deterministic document, not an attendance-history query.
+    // If an older deployed ruleset denies the missing-document read, fall back to the scoped journal.
+    fun watchCurrentSession(sessionId: String?) {
+        val hostel = activeHistoryHostelId ?: return
+        val student = activeHistoryStudentId ?: return
+        if (watchedSessionId == sessionId) return
+        currentSessionListener?.remove()
+        currentSessionListener = null
+        watchedSessionId = sessionId
+        currentSessionFallback = false
+        if (sessionId == null) return
+        HostelRepository.updateCurrentSessionRecord(sessionId, null)
+        val recordId = "${sessionId}_$student"
+        currentSessionListener = firestore.collection("hostels").document(hostel)
+            .collection("attendanceRecords").document(recordId)
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snapshot, error ->
+                if (activeHistoryHostelId != hostel || activeHistoryStudentId != student ||
+                    watchedSessionId != sessionId) return@addSnapshotListener
+                if (error != null) {
+                    currentSessionFallback = true
+                    if (cachedRawRecords.isNotEmpty()) refreshAttendanceHistory()
+                    ensureRecentAttendanceListener()
+                    return@addSnapshotListener
+                }
+                if (snapshot == null || snapshot.metadata.hasPendingWrites()) return@addSnapshotListener
+                if (!snapshot.exists()) {
+                    if (!snapshot.metadata.isFromCache) HostelRepository.updateCurrentSessionRecord(sessionId, null)
+                    return@addSnapshotListener
+                }
+                val record = decode(listOf(snapshot)).firstOrNull { it.sessionId == sessionId }
+                if (record != null || !snapshot.metadata.isFromCache) {
+                    HostelRepository.updateCurrentSessionRecord(sessionId, record)
+                }
+            }
+    }
+
+    // The recent journal is only subscribed to when the student opens Activity (or a fallback is needed).
+    fun ensureRecentAttendanceListener() {
+        val hostelId = activeHistoryHostelId ?: return
+        val studentId = activeHistoryStudentId ?: return
+        if (historyListener != null) return
         HostelRepository.setHistoryLoading(true)
 
         historyListener = historyQuery(hostelId, studentId).limit(RECENT_LIMIT)
@@ -324,7 +378,7 @@ object StudentAttendanceRepository {
             if (request != generation || activeHistoryHostelId != hostel || activeHistoryStudentId != student) return
             val docs = snapshot.documents
             pageCursor = docs.lastOrNull() ?: pageCursor
-            val combined = (_historyPage.value.records + decode(docs)).distinctBy { it.recordId }
+            val combined = sortBySession((_historyPage.value.records + decode(docs)).distinctBy { it.recordId })
             _historyPage.value = HistoryPage(
                 records = combined,
                 hasMore = docs.size.toLong() == HISTORY_PAGE_SIZE && !snapshot.metadata.isFromCache,
@@ -345,6 +399,10 @@ object StudentAttendanceRepository {
     fun stopAttendanceHistoryListener() {
         historyListener?.remove()
         historyListener = null
+        currentSessionListener?.remove()
+        currentSessionListener = null
+        watchedSessionId = null
+        currentSessionFallback = false
         activeHistoryHostelId = null
         activeHistoryStudentId = null
         cachedRawRecords = emptyList()
@@ -355,7 +413,7 @@ object StudentAttendanceRepository {
 
     fun refreshAttendanceHistory() {
         val schedule = HostelRepository.attendanceSchedule.value
-        val fullList = buildFullAttendanceHistory(cachedRawRecords, schedule)
+        val fullList = buildFullAttendanceHistory(cachedRawRecords, schedule).take(2)
         HostelRepository.updateAttendanceHistory(fullList)
     }
 
@@ -364,11 +422,16 @@ object StudentAttendanceRepository {
         schedule: AttendanceScheduleConfig,
         daysBack: Int = 30
     ): List<AttendanceRecord> {
-        return rawRecords.sortedWith(
-            compareByDescending<AttendanceRecord> { it.markedAt?.time ?: 0L }
-                .thenByDescending { it.sessionId }
-        )
+        return sortBySession(rawRecords)
     }
+
+    internal fun sortBySession(records: List<AttendanceRecord>): List<AttendanceRecord> =
+        records.sortedWith(
+            compareByDescending<AttendanceRecord> { it.sessionId.substringBefore('_') }
+                .thenByDescending { it.sessionType == AttendanceSessionType.EVENING }
+                .thenByDescending { it.markedAt?.time ?: 0L }
+                .thenByDescending { it.recordId }
+        )
 
     private fun parseTimeToMins(timeStr: String): Int {
         val parts = timeStr.trim().split(":")
