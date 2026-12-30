@@ -57,6 +57,8 @@ fun HostelNoticesScreen(
     onNoticeClick: (Notice) -> Unit = {},
     requestedId: String? = null,
     loading: Boolean = false,
+    error: String? = null,
+    onRetry: () -> Unit = {},
     onHandled: () -> Unit = {},
     onBack: () -> Unit
 ) {
@@ -111,6 +113,11 @@ fun HostelNoticesScreen(
 
         if (loading && notices.isEmpty()) {
             com.veda.vedahostelstudents.ui.components.LoadingRows("Loading notices")
+        } else if (error != null && notices.isEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)) {
+                Text(error, style = VedaTheme.typography.body, color = VedaMuted)
+                TextButton(onClick = onRetry) { Text("Try again", color = VedaPrimary) }
+            }
         } else if (notices.isEmpty()) {
             VedaEmptyState(
                 title = "You're all caught up",
