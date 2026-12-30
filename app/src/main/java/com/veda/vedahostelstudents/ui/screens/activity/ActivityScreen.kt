@@ -101,6 +101,9 @@ fun ActivityScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
+        androidx.compose.material3.TextButton(onClick = onViewAllAttendance, modifier = Modifier.fillMaxWidth()) {
+            Text("View full history")
+        }
         if (errorMessage != null && attendanceHistory.isNotEmpty()) {
             androidx.compose.material3.TextButton(onClick = StudentAttendanceRepository::retryHistory) {
                 Text("Refresh failed · Retry")
@@ -150,7 +153,7 @@ fun ActivityScreen(
                                 contentColor = androidx.compose.ui.graphics.Color.White
                             ) {
                                 Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                                    Text("${filteredList.size} sessions", style = VedaTheme.typography.sectionTitle)
+                                    Text("${filteredList.size} recent sessions", style = VedaTheme.typography.sectionTitle)
                                     Spacer(Modifier.height(6.dp))
                                     Text("$present present  ·  $absent absent  ·  ${filteredList.size - present - absent} unmarked",
                                         style = VedaTheme.typography.bodySecondary)
@@ -160,10 +163,7 @@ fun ActivityScreen(
                         items(filteredList, key = { it.id.ifBlank { "${it.sessionId}_${it.recordId}" } }) { record ->
                             VedaTimelineItem(record = record)
                         }
-                        item {
-                            androidx.compose.material3.TextButton(onClick = onViewAllAttendance,
-                                modifier = Modifier.fillMaxWidth()) { Text("View full history") }
-                        }
+
                     }
                 }
             }

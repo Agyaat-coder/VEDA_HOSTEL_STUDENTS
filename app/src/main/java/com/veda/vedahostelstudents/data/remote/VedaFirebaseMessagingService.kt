@@ -51,7 +51,7 @@ class VedaFirebaseMessagingService : FirebaseMessagingService() {
         super.onNewToken(token)
         if (token.isNotBlank()) {
             CoroutineScope(Dispatchers.IO).launch {
-                StudentFcmManager.saveTokenToServer(token)
+                StudentFcmManager.saveTokenToServer(applicationContext, token)
             }
         }
     }

@@ -290,6 +290,16 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                 }
             }
             val currentTab = BottomTab.entries.getOrElse(pagerState.currentPage) { BottomTab.TODAY }
+            LaunchedEffect(currentTab, student.hostelId) {
+                if (currentTab == BottomTab.HOSTEL || currentTab == BottomTab.ME) HostelRepository.ensureHostelInfo()
+                if (currentTab == BottomTab.HOSTEL) HostelRepository.ensureContacts()
+            }
+            LaunchedEffect(student.hostelId) {
+                while (true) {
+                    HostelRepository.ensureMessMenu()
+                    kotlinx.coroutines.delay(60_000L)
+                }
+            }
 
             // BackHandler 1: If current primary tab is NOT TODAY (i.e. ACTIVITY, HOSTEL, or ME), Back moves directly to TODAY!
             BackHandler(enabled = currentTab != BottomTab.TODAY) {
@@ -517,14 +527,24 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Attendance History View All Screen
         composable(Screen.AttendanceHistory.route) {
+            val page by StudentAttendanceRepository.historyPage.collectAsState()
+            LaunchedEffect(student.hostelId, student.studentId) {
+                StudentAttendanceRepository.loadHistoryPage(reset = true)
+            }
             AttendanceHistoryScreen(
-                attendanceHistory = attendanceHistory,
+                attendanceHistory = page.records,
+                loading = page.loading,
+                hasMore = page.hasMore,
+                error = page.error,
+                onLoadMore = { scope.launch { StudentAttendanceRepository.loadHistoryPage() } },
+                onRefresh = { scope.launch { StudentAttendanceRepository.loadHistoryPage(reset = true) } },
                 onBack = { navController.popBackStack() }
             )
         }
 
         // Mess Menu Screen
         composable(Screen.MessMenu.route) {
+            LaunchedEffect(student.hostelId) { HostelRepository.ensureMessMenu(fullWeek = true) }
             MessMenuScreen(
                 messMenu = messMenu,
                 onBack = { navController.popBackStack() }
@@ -548,8 +568,11 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Hostel Contacts Screen
         composable(Screen.HostelContacts.route) {
+            LaunchedEffect(student.hostelId) { HostelRepository.ensureContacts() }
+            val loading by HostelRepository.isContactsLoading.collectAsState()
             HostelContactsScreen(
                 contacts = contacts,
+                loading = loading,
                 onBack = { navController.popBackStack() }
             )
         }
@@ -586,6 +609,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
 
         // Help & Feedback Screen
         composable(Screen.HelpFeedback.route) {
+            LaunchedEffect(student.hostelId) { HostelRepository.ensureContacts() }
             val resolvedWardenPhone = student.wardenPhone.ifBlank {
                 contacts.firstOrNull {
                     it.role.contains("warden", ignoreCase = true) ||

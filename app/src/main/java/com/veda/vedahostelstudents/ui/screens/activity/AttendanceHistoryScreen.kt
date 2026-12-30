@@ -31,6 +31,7 @@ import com.veda.vedahostelstudents.ui.components.SegmentedControl
 import com.veda.vedahostelstudents.ui.components.VedaEmptyState
 import com.veda.vedahostelstudents.ui.components.VedaIconButton
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
+import com.veda.vedahostelstudents.ui.theme.VedaMuted
 import com.veda.vedahostelstudents.ui.theme.VedaInk
 import com.veda.vedahostelstudents.ui.theme.VedaSpacingInstance
 import com.veda.vedahostelstudents.ui.theme.VedaTheme
@@ -38,6 +39,11 @@ import com.veda.vedahostelstudents.ui.theme.VedaTheme
 @Composable
 fun AttendanceHistoryScreen(
     attendanceHistory: List<AttendanceRecord>,
+    loading: Boolean = false,
+    hasMore: Boolean = false,
+    error: String? = null,
+    onLoadMore: () -> Unit = {},
+    onRefresh: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val filters = remember { listOf("All", "Morning", "Evening") }
@@ -91,10 +97,21 @@ fun AttendanceHistoryScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
-        if (filteredList.isEmpty()) {
+        if (error != null) {
+            Text(error, color = VedaMuted, style = VedaTheme.typography.bodySecondary)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            androidx.compose.material3.TextButton(onClick = onRefresh, enabled = !loading) { Text("Refresh") }
+            if (hasMore) androidx.compose.material3.TextButton(onClick = onLoadMore, enabled = !loading) {
+                Text(if (loading) "Loading…" else "Load older")
+            }
+        }
+        if (loading && attendanceHistory.isEmpty()) {
+            com.veda.vedahostelstudents.ui.components.LoadingRows("Loading attendance history")
+        } else if (filteredList.isEmpty()) {
             VedaEmptyState(
                 title = if (attendanceHistory.isEmpty()) "No attendance yet" else "No matching sessions",
-                message = if (attendanceHistory.isEmpty()) "Your recorded sessions will appear here." else "Select All to view your other sessions.",
+                message = if (attendanceHistory.isEmpty()) "Your loaded sessions will appear here." else "Select All or load older records.",
                 icon = Icons.AutoMirrored.Filled.EventNote
             )
         } else {

@@ -10,6 +10,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Manages FCM registration tokens and server-side notification preference synchronization for VEDA Student App.
@@ -18,6 +21,14 @@ import kotlinx.coroutines.tasks.await
 object StudentFcmManager {
 
     private const val TAG = "StudentFcmManager"
+    private val syncMutex = Mutex()
+    private val preferencesSequence = AtomicLong()
+    private fun acknowledgements(context: Context, uid: String) =
+        context.applicationContext.getSharedPreferences("veda_fcm_ack_$uid", Context.MODE_PRIVATE)
+    private fun membershipKey(): String {
+        val student = HostelRepository.student.value
+        return "${student.hostelId}/${student.id.ifBlank { student.studentId }}"
+    }
 
     private val auth: FirebaseAuth
         get() = FirebaseAuth.getInstance()
@@ -25,12 +36,12 @@ object StudentFcmManager {
     private val firestore: FirebaseFirestore
         get() = FirebaseFirestore.getInstance()
 
-    fun registerCurrentFcmToken(context: Context? = null) {
+    fun registerCurrentFcmToken(context: Context) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val token = FirebaseMessaging.getInstance().token.await()
                 if (!token.isNullOrBlank()) {
-                    saveTokenToServer(token)
+                    saveTokenToServer(context, token)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to retrieve FCM token class=${e.javaClass.simpleName}")
@@ -38,121 +49,115 @@ object StudentFcmManager {
         }
     }
 
-    suspend fun saveTokenToServer(token: String) {
+    suspend fun saveTokenToServer(context: Context, token: String) {
         val uid = auth.currentUser?.uid ?: return
         if (token.isBlank()) return
-
-        try {
-            val userDocRef = firestore.collection("studentUsers").document(uid)
-            val userSnap = userDocRef.get().await()
-            if (!userSnap.exists() || userSnap.getBoolean("isActivated") != true || userSnap.getBoolean("isActive") == false) {
-                return
+        syncMutex.withLock {
+            if (auth.currentUser?.uid != uid) return@withLock
+            val prefs = acknowledgements(context, uid)
+            val key = membershipKey() + "|" + token
+            if (prefs.getString("token", null) == key) return@withLock
+            try {
+                val userRef = firestore.collection("studentUsers").document(uid)
+                val mapping = userRef.get().await()
+                if (!mapping.exists() || mapping.getBoolean("isActivated") != true ||
+                    mapping.getBoolean("isActive") == false || auth.currentUser?.uid != uid) return@withLock
+                val studentId = mapping.getString("studentId").orEmpty()
+                val hostelId = mapping.getString("hostelId").orEmpty()
+                if (studentId.isBlank() || hostelId.isBlank()) return@withLock
+                val studentRef = firestore.collection("hostels").document(hostelId)
+                    .collection("students").document(studentId)
+                val batch = firestore.batch()
+                batch.update(userRef, mapOf("fcmTokens" to FieldValue.arrayUnion(token),
+                    "updatedAt" to FieldValue.serverTimestamp()))
+                batch.update(studentRef, "fcmTokens", FieldValue.arrayUnion(token))
+                batch.commit().await()
+                prefs.edit().putString("token", "$hostelId/$studentId|$token").apply()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error saving FCM token class=${e.javaClass.simpleName}")
             }
-
-            val studentId = userSnap.getString("studentId").orEmpty()
-            val hostelId = userSnap.getString("hostelId").orEmpty()
-
-            userDocRef.update(
-                mapOf(
-                    "fcmTokens" to FieldValue.arrayUnion(token),
-                    "updatedAt" to FieldValue.serverTimestamp()
-                )
-            ).await()
-
-            if (studentId.isNotBlank() && hostelId.isNotBlank()) {
-                firestore.collection("hostels")
-                    .document(hostelId)
-                    .collection("students")
-                    .document(studentId)
-                    .update("fcmTokens", FieldValue.arrayUnion(token))
-                    .await()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error saving FCM token class=${e.javaClass.simpleName}")
         }
     }
 
     /**
      * Best-effort removal of this device's FCM token from server records prior to sign-out.
      */
-    suspend fun removeCurrentFcmToken(uid: String?, hostelId: String?, studentId: String?) {
+    suspend fun removeCurrentFcmToken(context: Context, uid: String?, hostelId: String?, studentId: String?) {
         if (uid.isNullOrBlank()) return
-        try {
-            val token = FirebaseMessaging.getInstance().token.await()
-            if (token.isNullOrBlank()) return
-
+        syncMutex.withLock {
+            acknowledgements(context, uid).edit().clear().apply()
             try {
-                firestore.collection("studentUsers")
-                    .document(uid)
-                    .update(
-                        mapOf(
-                            "fcmTokens" to FieldValue.arrayRemove(token),
-                            "updatedAt" to FieldValue.serverTimestamp()
-                        )
-                    )
-                    .await()
-            } catch (_: Exception) {
-                // Best-effort cleanup
-            }
+                val token = FirebaseMessaging.getInstance().token.await()
+                if (token.isNullOrBlank()) return
 
-            if (!hostelId.isNullOrBlank() && !studentId.isNullOrBlank()) {
                 try {
-                    firestore.collection("hostels")
-                        .document(hostelId)
-                        .collection("students")
-                        .document(studentId)
-                        .update("fcmTokens", FieldValue.arrayRemove(token))
+                    firestore.collection("studentUsers")
+                        .document(uid)
+                        .update(
+                            mapOf(
+                                "fcmTokens" to FieldValue.arrayRemove(token),
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        )
                         .await()
                 } catch (_: Exception) {
                     // Best-effort cleanup
                 }
+
+                if (!hostelId.isNullOrBlank() && !studentId.isNullOrBlank()) {
+                    try {
+                        firestore.collection("hostels")
+                            .document(hostelId)
+                            .collection("students")
+                            .document(studentId)
+                            .update("fcmTokens", FieldValue.arrayRemove(token))
+                            .await()
+                    } catch (_: Exception) {
+                        // Best-effort cleanup
+                    }
+                }
+            } catch (_: Exception) {
+                // Best-effort cleanup
             }
-        } catch (_: Exception) {
-            // Best-effort cleanup
         }
     }
 
     fun syncNotificationPreferencesToServer(
+        context: Context?,
         attendanceReminders: Boolean,
         hostelNotices: Boolean,
         importantAnnouncements: Boolean
     ) {
+        if (context == null) return
+        val uid = auth.currentUser?.uid ?: return
+        val sequence = preferencesSequence.incrementAndGet()
         CoroutineScope(Dispatchers.IO).launch {
-            val uid = auth.currentUser?.uid ?: return@launch
-
-            val prefMap = mapOf(
-                "attendanceReminders" to attendanceReminders,
-                "hostelNotices" to hostelNotices,
-                "importantAnnouncements" to importantAnnouncements
-            )
-
-            try {
-                val userDocRef = firestore.collection("studentUsers").document(uid)
-                val userSnap = userDocRef.get().await()
-                if (!userSnap.exists() || userSnap.getBoolean("isActivated") != true || userSnap.getBoolean("isActive") == false) {
-                    return@launch
+            syncMutex.withLock {
+                if (auth.currentUser?.uid != uid || sequence != preferencesSequence.get()) return@withLock
+                val prefs = acknowledgements(context, uid)
+                val values = "$attendanceReminders/$hostelNotices/$importantAnnouncements"
+                if (prefs.getString("preferences", null) == membershipKey() + "|" + values) return@withLock
+                val prefMap = mapOf("attendanceReminders" to attendanceReminders,
+                    "hostelNotices" to hostelNotices, "importantAnnouncements" to importantAnnouncements)
+                try {
+                    val userRef = firestore.collection("studentUsers").document(uid)
+                    val mapping = userRef.get().await()
+                    if (!mapping.exists() || mapping.getBoolean("isActivated") != true ||
+                        mapping.getBoolean("isActive") == false || auth.currentUser?.uid != uid) return@withLock
+                    val studentId = mapping.getString("studentId").orEmpty()
+                    val hostelId = mapping.getString("hostelId").orEmpty()
+                    if (studentId.isBlank() || hostelId.isBlank()) return@withLock
+                    val studentRef = firestore.collection("hostels").document(hostelId)
+                        .collection("students").document(studentId)
+                    val batch = firestore.batch()
+                    batch.update(userRef, mapOf("notificationPreferences" to prefMap,
+                        "updatedAt" to FieldValue.serverTimestamp()))
+                    batch.update(studentRef, "notificationPreferences", prefMap)
+                    batch.commit().await()
+                    prefs.edit().putString("preferences", "$hostelId/$studentId|$values").apply()
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error syncing notification preferences class=${e.javaClass.simpleName}")
                 }
-
-                val studentId = userSnap.getString("studentId").orEmpty()
-                val hostelId = userSnap.getString("hostelId").orEmpty()
-
-                userDocRef.update(
-                    mapOf(
-                        "notificationPreferences" to prefMap,
-                        "updatedAt" to FieldValue.serverTimestamp()
-                    )
-                ).await()
-
-                if (studentId.isNotBlank() && hostelId.isNotBlank()) {
-                    firestore.collection("hostels")
-                        .document(hostelId)
-                        .collection("students")
-                        .document(studentId)
-                        .update("notificationPreferences", prefMap)
-                        .await()
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "Error syncing notification preferences class=${e.javaClass.simpleName}")
             }
         }
     }

@@ -77,6 +77,7 @@ object HostelRepository {
     private var noticesListener: ListenerRegistration? = null
     private var contactsListener: ListenerRegistration? = null
     private var messMenuListener: ListenerRegistration? = null
+    private var messMenuScope: String? = null
     private var scheduleListener: ListenerRegistration? = null
     private var activeHostelId: String? = null
     private var activeStudentId: String? = null
@@ -263,6 +264,7 @@ object HostelRepository {
 
         StudentFcmManager.registerCurrentFcmToken(context)
         StudentFcmManager.syncNotificationPreferencesToServer(
+            context = context,
             attendanceReminders = attendanceRemindersEnabled.value,
             hostelNotices = noticeAlertsEnabled.value,
             importantAnnouncements = announcementsEnabled.value
@@ -347,59 +349,8 @@ object HostelRepository {
                 setActivatedStudentAndHostel(context, updatedStudent, _hostelInfo.value)
             }
 
-        // 2. Real-Time Hostel Info Listener
-        hostelListener = firestore.collection("hostels")
-            .document(hostelId)
-            .addSnapshotListener { snapshot, error ->
-                if (error != null) {
-                    _hostelError.value = "Unable to load hostel details."
-                    _isHostelLoading.value = false
-                    return@addSnapshotListener
-                }
-                if (snapshot == null || !snapshot.exists()) {
-                    _hostelError.value = "Hostel details not found."
-                    _isHostelLoading.value = false
-                    return@addSnapshotListener
-                }
-
-                val hName = snapshot.getString("name") ?: ""
-                val campus = snapshot.getString("location") ?: snapshot.getString("campus") ?: snapshot.getString("address") ?: ""
-                val addr = snapshot.getString("address") ?: ""
-                val city = snapshot.getString("city") ?: ""
-                val state = snapshot.getString("state") ?: ""
-                val pin = snapshot.getString("pinCode") ?: snapshot.getString("pin") ?: ""
-                val desc = snapshot.getString("description") ?: ""
-                val warden = snapshot.getString("wardenName") ?: ""
-                val floors = (snapshot.getLong("totalFloors") ?: 0L).toInt()
-                val rooms = (snapshot.getLong("totalRooms") ?: 0L).toInt()
-                val students = (snapshot.getLong("totalStudents") ?: 0L).toInt()
-
-                val updatedHostel = HostelInfo(
-                    hostelId = hostelId,
-                    name = hName,
-                    campus = campus,
-                    address = addr,
-                    city = city,
-                    state = state,
-                    pinCode = pin,
-                    description = desc,
-                    totalFloors = floors,
-                    totalRooms = rooms,
-                    totalStudents = students,
-                    wardenName = warden,
-                    contacts = _contacts.value
-                )
-                _hostelInfo.value = updatedHostel
-                _isHostelLoading.value = false
-                _hostelError.value = null
-
-                val updatedStudent = _student.value.copy(hostelName = hName, wardenName = warden)
-                if (updatedStudent.isActivated) {
-                    setActivatedStudentAndHostel(context, updatedStudent, updatedHostel)
-                } else {
-                    _student.value = updatedStudent
-                }
-            }
+        // The cached identity already provides the dashboard title.
+        if (_hostelInfo.value.name.isBlank()) ensureHostelInfo()
 
         // 3. Real-Time Attendance Schedule Listener
         scheduleListener = firestore.collection("hostels")
@@ -557,12 +508,83 @@ object HostelRepository {
                 }
             }
 
-        // 5. Real-Time Contacts Listener (rule-compliant query: isActive == true; sorted client-side)
+        // Contacts and the weekly menu are requested only by screens that use them.
+        ensureMessMenu()
+        StudentAttendanceRepository.startAttendanceHistoryListener(hostelId, studentId)
+    }
+
+    fun ensureHostelInfo() {
+        val hostelId = activeHostelId ?: return
+        val context = appContext ?: return
+        if (hostelListener != null) return
+        _isHostelLoading.value = true
+        hostelListener = FirebaseFirestore.getInstance().collection("hostels")
+            .document(hostelId)
+            .addSnapshotListener { snapshot, error ->
+                if (activeHostelId != hostelId) return@addSnapshotListener
+                if (error != null) {
+                    _hostelError.value = "Unable to load hostel details."
+                    _isHostelLoading.value = false
+                    return@addSnapshotListener
+                }
+                if (snapshot == null || !snapshot.exists()) {
+                    _hostelError.value = "Hostel details not found."
+                    _isHostelLoading.value = false
+                    return@addSnapshotListener
+                }
+
+                val hName = snapshot.getString("name") ?: ""
+                val campus = snapshot.getString("location") ?: snapshot.getString("campus") ?: snapshot.getString("address") ?: ""
+                val addr = snapshot.getString("address") ?: ""
+                val city = snapshot.getString("city") ?: ""
+                val state = snapshot.getString("state") ?: ""
+                val pin = snapshot.getString("pinCode") ?: snapshot.getString("pin") ?: ""
+                val desc = snapshot.getString("description") ?: ""
+                val warden = snapshot.getString("wardenName") ?: ""
+                val floors = (snapshot.getLong("totalFloors") ?: 0L).toInt()
+                val rooms = (snapshot.getLong("totalRooms") ?: 0L).toInt()
+                val students = (snapshot.getLong("totalStudents") ?: 0L).toInt()
+
+                val updatedHostel = HostelInfo(
+                    hostelId = hostelId,
+                    name = hName,
+                    campus = campus,
+                    address = addr,
+                    city = city,
+                    state = state,
+                    pinCode = pin,
+                    description = desc,
+                    totalFloors = floors,
+                    totalRooms = rooms,
+                    totalStudents = students,
+                    wardenName = warden,
+                    contacts = _contacts.value
+                )
+                _hostelInfo.value = updatedHostel
+                _isHostelLoading.value = false
+                _hostelError.value = null
+
+                val updatedStudent = _student.value.copy(hostelName = hName, wardenName = warden)
+                if (updatedStudent.isActivated) {
+                    setActivatedStudentAndHostel(context, updatedStudent, updatedHostel)
+                } else {
+                    _student.value = updatedStudent
+                }
+            }
+
+    }
+
+    fun ensureContacts() {
+        val hostelId = activeHostelId ?: return
+        if (contactsListener != null) return
+        _isContactsLoading.value = true
+        val firestore = FirebaseFirestore.getInstance()
         contactsListener = firestore.collection("hostels")
             .document(hostelId)
             .collection("contacts")
             .whereEqualTo("isActive", true)
             .addSnapshotListener { snapshot, error ->
+                if (activeHostelId != hostelId) return@addSnapshotListener
                 if (error != null || snapshot == null) {
                     _isContactsLoading.value = false
                     return@addSnapshotListener
@@ -604,12 +626,30 @@ object HostelRepository {
                 _isContactsLoading.value = false
             }
 
-        // 6. Real-Time Mess Menu Listener (rule-compliant query: isPublished == true)
-        messMenuListener = firestore.collection("hostels")
+    }
+
+    fun ensureMessMenu(fullWeek: Boolean = false) {
+        val hostelId = activeHostelId ?: return
+        val day = SimpleDateFormat("EEEE", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone(IST_ZONE_ID)
+        }.format(Date()).uppercase(Locale.US)
+        val desiredScope = if (fullWeek || messMenuScope == "ALL") "ALL" else day
+        if (messMenuScope == desiredScope && messMenuListener != null) {
+            // Also roll the dashboard's cached menu at midnight when the whole week is loaded.
+            if (desiredScope == "ALL") _messMenu.value = getMessMenuForOffset(0)
+            return
+        }
+        messMenuListener?.remove()
+        messMenuScope = desiredScope
+        _isMessLoading.value = true
+        val query = FirebaseFirestore.getInstance().collection("hostels")
             .document(hostelId)
             .collection("messMenus")
             .whereEqualTo("isPublished", true)
-            .addSnapshotListener { snapshot, error ->
+        val scopedQuery = if (desiredScope == "ALL") query else query.whereEqualTo(
+            com.google.firebase.firestore.FieldPath.documentId(), desiredScope)
+        messMenuListener = scopedQuery.addSnapshotListener { snapshot, error ->
+                if (activeHostelId != hostelId || messMenuScope != desiredScope) return@addSnapshotListener
                 if (error != null || snapshot == null) {
                     _isMessLoading.value = false
                     return@addSnapshotListener
@@ -682,8 +722,6 @@ object HostelRepository {
                 _isMessLoading.value = false
             }
 
-        // 7. Real-Time Attendance History Listener for Student
-        StudentAttendanceRepository.startAttendanceHistoryListener(hostelId, studentId)
     }
 
     private fun parseMealItems(doc: com.google.firebase.firestore.DocumentSnapshot, fieldName: String): List<String> {
@@ -754,6 +792,7 @@ object HostelRepository {
         contactsListener = null
         messMenuListener?.remove()
         messMenuListener = null
+        messMenuScope = null
         scheduleListener?.remove()
         scheduleListener = null
         activeHostelId = null
@@ -951,6 +990,7 @@ object HostelRepository {
     fun setAttendanceReminders(context: Context?, enabled: Boolean) {
         StudentNotificationPreferences.setAttendanceReminders(context, enabled)
         StudentFcmManager.syncNotificationPreferencesToServer(
+            context = context,
             attendanceReminders = enabled,
             hostelNotices = noticeAlertsEnabled.value,
             importantAnnouncements = announcementsEnabled.value
@@ -964,6 +1004,7 @@ object HostelRepository {
     fun setNoticeAlerts(context: Context?, enabled: Boolean) {
         StudentNotificationPreferences.setHostelNotices(context, enabled)
         StudentFcmManager.syncNotificationPreferencesToServer(
+            context = context,
             attendanceReminders = attendanceRemindersEnabled.value,
             hostelNotices = enabled,
             importantAnnouncements = announcementsEnabled.value
@@ -977,6 +1018,7 @@ object HostelRepository {
     fun setAnnouncements(context: Context?, enabled: Boolean) {
         StudentNotificationPreferences.setImportantAnnouncements(context, enabled)
         StudentFcmManager.syncNotificationPreferencesToServer(
+            context = context,
             attendanceReminders = attendanceRemindersEnabled.value,
             hostelNotices = noticeAlertsEnabled.value,
             importantAnnouncements = enabled
@@ -1067,7 +1109,7 @@ object HostelRepository {
         val studentId = currentStudent.id.ifBlank { currentStudent.studentId }
 
         withTimeoutOrNull(2500L) {
-            StudentFcmManager.removeCurrentFcmToken(uid, hostelId, studentId)
+            StudentFcmManager.removeCurrentFcmToken(context, uid, hostelId, studentId)
         }
         signOut(context)
     }

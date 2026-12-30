@@ -52,6 +52,7 @@ import com.veda.vedahostelstudents.ui.theme.VedaTheme
 @Composable
 fun HostelContactsScreen(
     contacts: List<ContactInfo>,
+    loading: Boolean = false,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -96,7 +97,9 @@ fun HostelContactsScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-        if (contacts.isEmpty()) {
+        if (loading && contacts.isEmpty()) {
+            com.veda.vedahostelstudents.ui.components.LoadingRows("Loading hostel contacts")
+        } else if (contacts.isEmpty()) {
             VedaEmptyState(
                 title = "No contacts available",
                 message = "Hostel administration and staff contacts will appear here.",
