@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,6 +59,9 @@ import com.veda.vedahostelstudents.ui.theme.VedaWarningSoft
 @Composable
 fun MessMenuScreen(
     messMenu: MessDayMenu,
+    loading: Boolean = false,
+    error: String? = null,
+    onRetry: () -> Unit = {},
     onBack: () -> Unit
 ) {
     val dayOptions = remember { listOf("Yesterday", "Today", "Tomorrow") }
@@ -130,7 +134,14 @@ fun MessMenuScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
-        if (!currentDisplayedMenu.isPublished || currentDisplayedMenu.meals.isEmpty()) {
+        if (loading && (!currentDisplayedMenu.isPublished || currentDisplayedMenu.meals.isEmpty())) {
+            com.veda.vedahostelstudents.ui.components.LoadingRows("Loading mess menu")
+        } else if (error != null && (!currentDisplayedMenu.isPublished || currentDisplayedMenu.meals.isEmpty())) {
+            Column(verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)) {
+                Text(error, color = VedaMuted, style = VedaTheme.typography.body)
+                TextButton(onClick = onRetry) { Text("Try again", color = VedaPrimary) }
+            }
+        } else if (!currentDisplayedMenu.isPublished || currentDisplayedMenu.meals.isEmpty()) {
             VedaEmptyState(
                 title = "Menu is not available for this day",
                 message = "Check back later for the updated mess menu.",
