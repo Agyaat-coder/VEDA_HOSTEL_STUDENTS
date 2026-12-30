@@ -52,6 +52,8 @@ fun NotificationsScreen(
     attendanceReminders: Boolean,
     noticeAlerts: Boolean,
     announcements: Boolean,
+    checkReminderEnabled: Boolean,
+    onToggleCheckReminder: (Boolean) -> Unit,
     onToggleAttendanceReminders: (Boolean) -> Unit,
     onToggleNoticeAlerts: (Boolean) -> Unit,
     onToggleAnnouncements: (Boolean) -> Unit,
@@ -136,7 +138,13 @@ fun NotificationsScreen(
                     title = "Important Announcements",
                     subtitle = "Priority campus and safety updates.",
                     checked = announcements,
-                    onCheckedChange = onToggleAnnouncements,
+                    onCheckedChange = onToggleAnnouncements
+                )
+                NotificationToggleRow(
+                    title = "Check VEDA Reminder",
+                    subtitle = "A local reminder after four hours away from the app.",
+                    checked = checkReminderEnabled,
+                    onCheckedChange = onToggleCheckReminder,
                     showDivider = false
                 )
             }
