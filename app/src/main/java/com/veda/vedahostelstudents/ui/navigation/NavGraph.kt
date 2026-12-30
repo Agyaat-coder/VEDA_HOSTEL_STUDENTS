@@ -549,8 +549,13 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
         // Mess Menu Screen
         composable(Screen.MessMenu.route) {
             LaunchedEffect(student.hostelId) { HostelRepository.ensureMessMenu(fullWeek = true) }
+            val loading by HostelRepository.isMessLoading.collectAsState()
+            val error by HostelRepository.messError.collectAsState()
             MessMenuScreen(
                 messMenu = messMenu,
+                loading = loading,
+                error = error,
+                onRetry = { HostelRepository.retryContentListeners() },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -558,9 +563,12 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
         // Hostel Notices Screen
         composable(Screen.HostelNotices.route) {
             val loading by HostelRepository.isNoticesLoading.collectAsState()
+            val error by HostelRepository.noticesError.collectAsState()
             HostelNoticesScreen(
                 requestedId = requestedNotice,
                 loading = loading,
+                error = error,
+                onRetry = { HostelRepository.retryContentListeners() },
                 onHandled = { requestedNotice = null },
                 notices = notices,
                 onNoticeClick = { notice ->
@@ -574,9 +582,12 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
         composable(Screen.HostelContacts.route) {
             LaunchedEffect(student.hostelId) { HostelRepository.ensureContacts() }
             val loading by HostelRepository.isContactsLoading.collectAsState()
+            val error by HostelRepository.contactsError.collectAsState()
             HostelContactsScreen(
                 contacts = contacts,
                 loading = loading,
+                error = error,
+                onRetry = { HostelRepository.retryContentListeners() },
                 onBack = { navController.popBackStack() }
             )
         }
