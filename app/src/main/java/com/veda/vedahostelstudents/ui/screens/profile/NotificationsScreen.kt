@@ -133,7 +133,7 @@ fun NotificationsScreen(
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
         Text(
-            text = "Receive real-time alerts for attendance reminders, new hostel notices, and important announcements.",
+            text = "Attendance and Check VEDA reminders are scheduled locally. Hostel notices and important announcements arrive as online updates when connectivity and Android notification permission allow.",
             style = VedaTheme.typography.bodySecondary,
             color = VedaMuted
         )
@@ -164,19 +164,19 @@ fun NotificationsScreen(
             Column(modifier = Modifier.fillMaxWidth()) {
                 NotificationToggleRow(
                     title = "Attendance Reminders",
-                    subtitle = "A gentle nudge before each session.",
+                    subtitle = "Local reminder before each attendance session.",
                     checked = attendanceReminders,
                     onCheckedChange = onToggleAttendanceReminders
                 )
                 NotificationToggleRow(
                     title = "Hostel Notices",
-                    subtitle = "Updates from your warden office.",
+                    subtitle = "Online updates from your warden office.",
                     checked = noticeAlerts,
                     onCheckedChange = onToggleNoticeAlerts
                 )
                 NotificationToggleRow(
                     title = "Important Announcements",
-                    subtitle = "Priority campus and safety updates.",
+                    subtitle = "Online priority campus and safety updates.",
                     checked = announcements,
                     onCheckedChange = onToggleAnnouncements
                 )
