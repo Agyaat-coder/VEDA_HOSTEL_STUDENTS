@@ -197,7 +197,15 @@ object StudentActivationRepository {
         val currentUser = auth.currentUser ?: return null
         val currentUid = currentUser.uid
 
-        val cachedStudent = HostelRepository.student.value.takeIf { it.isActivated }
+        val cachedStudent = HostelRepository.student.value.takeIf {
+            it.isActivated && it.uid == currentUid
+        }
+        // For returning students, init already starts the authoritative self-profile listener.
+        // Explicit sign-in and a missing cache keep the full server mapping verification below.
+        if (allowOfflineFallback && cachedStudent != null && cachedStudent.hostelId.isNotBlank() &&
+            cachedStudent.id.ifBlank { cachedStudent.studentId }.isNotBlank()) {
+            return HostelRepository.awaitCachedSessionVerification(context, cachedStudent)
+        }
         if (allowOfflineFallback && !StudentAttendanceRepository.isNetworkAvailable(context)) {
             if (cachedStudent != null && (cachedStudent.uid.isBlank() || cachedStudent.uid == currentUid)) {
                 return cachedStudent

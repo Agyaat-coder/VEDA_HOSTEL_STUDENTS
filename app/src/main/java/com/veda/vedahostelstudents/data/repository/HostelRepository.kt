@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
 import com.veda.vedahostelstudents.data.model.AttendanceRecord
 import com.veda.vedahostelstudents.data.model.AttendanceSession
 import com.veda.vedahostelstudents.data.model.AttendanceSessionType
@@ -20,6 +21,7 @@ import com.veda.vedahostelstudents.data.util.StudentNotificationManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -81,6 +83,8 @@ object HostelRepository {
     private var scheduleListener: ListenerRegistration? = null
     private var activeHostelId: String? = null
     private var activeStudentId: String? = null
+    // null: awaiting authoritative listener; false: server rejected; true: verified.
+    private val profileVerification = MutableStateFlow<Boolean?>(null)
 
     // Current Student State
     private val _student = MutableStateFlow(Student(isActivated = false))
@@ -189,7 +193,7 @@ object HostelRepository {
         val isActivated = prefs.getBoolean(KEY_IS_ACTIVATED, false)
         val savedUid = prefs.getString(KEY_STUDENT_UID, "") ?: ""
 
-        if (isActivated && currentAuthUser != null && (savedUid.isBlank() || savedUid == currentAuthUser.uid)) {
+        if (isActivated && currentAuthUser != null && savedUid == currentAuthUser.uid) {
             val id = prefs.getString(KEY_STUDENT_ID, "") ?: ""
             val name = prefs.getString(KEY_STUDENT_NAME, "") ?: ""
             val fatherName = prefs.getString(KEY_FATHER_NAME, "") ?: ""
@@ -242,11 +246,28 @@ object HostelRepository {
                 startRealtimeListeners(context, hostelId, id)
             }
         } else {
-            if (isActivated && currentAuthUser != null && savedUid.isNotBlank() && savedUid != currentAuthUser.uid) {
+            if (isActivated && currentAuthUser != null && savedUid != currentAuthUser.uid) {
                 // Prevent cross-account cache leakage if Auth switched users unexpectedly
                 clearAccountLocalState(context)
             }
             _student.value = Student(isActivated = false)
+        }
+    }
+
+    suspend fun awaitCachedSessionVerification(context: Context, cached: Student): Student? {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return null
+        val id = cached.id.ifBlank { cached.studentId }
+        if (!cached.isActivated || cached.uid != uid || id.isBlank() || cached.hostelId.isBlank()) return null
+        startRealtimeListeners(context, cached.hostelId, id)
+        // The self-student read rule checks both the active mapping and roster entry.
+        // Reuse this listener rather than reading mapping, roster and hostel again.
+        val verified = if (StudentAttendanceRepository.isNetworkAvailable(context)) {
+            withTimeoutOrNull(4_000L) { profileVerification.first { it != null } }
+        } else profileVerification.value
+        return _student.value.takeIf {
+            verified != false && it.isActivated && it.uid == uid &&
+                it.hostelId == cached.hostelId && it.id.ifBlank { it.studentId } == id &&
+                FirebaseAuth.getInstance().currentUser?.uid == uid
         }
     }
 
@@ -271,6 +292,7 @@ object HostelRepository {
         )
 
         val firestore = FirebaseFirestore.getInstance()
+        val listenerUid = FirebaseAuth.getInstance().currentUser?.uid
 
         _isHostelLoading.value = true
         _isNoticesLoading.value = true
@@ -282,10 +304,13 @@ object HostelRepository {
             .document(hostelId)
             .collection("students")
             .document(studentId)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (activeHostelId != hostelId || activeStudentId != studentId ||
+                    FirebaseAuth.getInstance().currentUser?.uid != listenerUid) return@addSnapshotListener
                 if (error != null) {
                     if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
                         appContext?.let { signOut(it) }
+                        profileVerification.value = false
                     }
                     // Keep cached session on transient network errors
                     return@addSnapshotListener
@@ -294,6 +319,7 @@ object HostelRepository {
                 if (!snapshot.exists()) {
                     if (!snapshot.metadata.isFromCache) {
                         appContext?.let { signOut(it) }
+                        profileVerification.value = false
                     }
                     return@addSnapshotListener
                 }
@@ -311,7 +337,11 @@ object HostelRepository {
                 if (!isActivated || isDeactivated || docHostelId != hostelId ||
                     (currentUid != null && docUid != currentUid)
                 ) {
-                    appContext?.let { signOut(it) }
+                    // Cached data may precede a server-side reactivation or profile correction.
+                    if (!snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()) {
+                        appContext?.let { signOut(it) }
+                        profileVerification.value = false
+                    }
                     return@addSnapshotListener
                 }
 
@@ -346,7 +376,12 @@ object HostelRepository {
                     floorNumber = fl,
                     isActivated = true
                 )
-                setActivatedStudentAndHostel(context, updatedStudent, _hostelInfo.value)
+                if (updatedStudent != _student.value) {
+                    setActivatedStudentAndHostel(context, updatedStudent, _hostelInfo.value)
+                }
+                if (!snapshot.metadata.isFromCache && !snapshot.metadata.hasPendingWrites()) {
+                    profileVerification.value = true
+                }
             }
 
         // The cached identity already provides the dashboard title.
@@ -784,6 +819,7 @@ object HostelRepository {
     fun stopRealtimeListeners() {
         studentListener?.remove()
         studentListener = null
+        profileVerification.value = null
         hostelListener?.remove()
         hostelListener = null
         noticesListener?.remove()
