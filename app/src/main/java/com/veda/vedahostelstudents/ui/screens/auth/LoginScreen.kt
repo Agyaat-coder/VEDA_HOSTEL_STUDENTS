@@ -1,5 +1,11 @@
 package com.veda.vedahostelstudents.ui.screens.auth
 
+import com.veda.vedahostelstudents.ui.components.FluidAuthTheme
+import com.veda.vedahostelstudents.ui.components.FluidAuthHeader
+import com.veda.vedahostelstudents.ui.components.FluidAuthForm
+import com.veda.vedahostelstudents.ui.components.FluidAuthButton
+import com.veda.vedahostelstudents.ui.components.FluidAuthSecondary
+import com.veda.vedahostelstudents.ui.components.fluidAuthBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,7 +53,7 @@ import com.veda.vedahostelstudents.data.repository.LoginResult
 import com.veda.vedahostelstudents.data.repository.StudentActivationRepository
 import com.veda.vedahostelstudents.ui.components.VedaCard
 import com.veda.vedahostelstudents.ui.components.VedaPrimaryButton
-import com.veda.vedahostelstudents.ui.components.VedaTextField
+import com.veda.vedahostelstudents.ui.components.FluidAuthField
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
@@ -77,195 +83,167 @@ fun LoginScreen(
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var isSubmitting by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VedaCanvas)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    FluidAuthTheme {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .fluidAuthBackground()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            // Main Login Surface Card
-            VedaCard(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                backgroundColor = VedaSurface,
-                borderColor = VedaBorder,
-                shape = VedaShapesInstance.card,
-                contentPadding = VedaSpacingInstance.cardPadding
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Welcome back",
-                        style = VedaTheme.typography.screenTitle,
-                        color = VedaInk
-                    )
+                Spacer(modifier = Modifier.height(8.dp))
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+                FluidAuthHeader()
+                Spacer(modifier = Modifier.height(20.dp))
 
-                    Text(
-                        text = "Sign in with the email you used to join your hostel.",
-                        style = VedaTheme.typography.bodySecondary,
-                        color = VedaMuted
-                    )
+                // Main Login Surface Card
+                FluidAuthForm {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "Welcome back",
+                            style = VedaTheme.typography.screenTitle,
+                            color = VedaInk
+                        )
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-                    // Email Field
-                    VedaTextField(
-                        value = emailState,
-                        onValueChange = {
-                            emailState = it
-                            errorMessage = null
-                        },
-                        label = "Email",
-                        placeholder = "Your registered email",
-                        enabled = !isSubmitting,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Email,
-                                contentDescription = "Email",
-                                tint = VedaMuted
-                            )
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-                    // Password Field
-                    VedaTextField(
-                        value = passwordState,
-                        onValueChange = {
-                            passwordState = it
-                            errorMessage = null
-                        },
-                        label = "Password",
-                        placeholder = "Minimum 8 characters.",
-                        enabled = !isSubmitting,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = "Password",
-                                tint = VedaMuted
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                        // Email Field
+                        FluidAuthField(
+                            value = emailState,
+                            onValueChange = {
+                                emailState = it
+                                errorMessage = null
+                            },
+                            label = "Email address",
+                            placeholder = "Your registered email",
+                            enabled = !isSubmitting,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            leadingIcon = {
                                 Icon(
-                                    imageVector = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                                    contentDescription = "Toggle password visibility",
+                                    imageVector = Icons.Filled.Email,
+                                    contentDescription = "Email",
                                     tint = VedaMuted
                                 )
                             }
-                        }
-                    )
+                        )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = onForgotPasswordClick) {
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                        // Password Field
+                        FluidAuthField(
+                            value = passwordState,
+                            onValueChange = {
+                                passwordState = it
+                                errorMessage = null
+                            },
+                            label = "Password",
+                            placeholder = null,
+                            enabled = !isSubmitting,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Password",
+                                    tint = VedaMuted
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(
+                                        imageVector = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                                        contentDescription = "Toggle password visibility",
+                                        tint = VedaMuted
+                                    )
+                                }
+                            }
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(onClick = onForgotPasswordClick) {
+                                Text(
+                                    text = "Forgot Password?",
+                                    style = VedaTheme.typography.caption,
+                                    color = VedaPrimary
+                                )
+                            }
+                        }
+
+                        if (errorMessage != null) {
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
                             Text(
-                                text = "Forgot Password?",
+                                text = errorMessage!!,
                                 style = VedaTheme.typography.caption,
-                                color = VedaPrimary
+                                color = VedaError
                             )
                         }
-                    }
 
-                    if (errorMessage != null) {
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-                        Text(
-                            text = errorMessage!!,
-                            style = VedaTheme.typography.caption,
-                            color = VedaError
-                        )
-                    }
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
+                        // Login Action Button
+                        FluidAuthButton(
+                            text = if (isSubmitting) "Signing In..." else "Sign in",
+                            onClick = {
+                                if (!isSubmitting) {
+                                    isSubmitting = true
+                                    errorMessage = null
 
-                    // Login Action Button
-                    VedaPrimaryButton(
-                        text = if (isSubmitting) "Signing In..." else "Sign in",
-                        onClick = {
-                            if (!isSubmitting) {
-                                isSubmitting = true
-                                errorMessage = null
+                                    scope.launch {
+                                        val res = StudentActivationRepository.signInWithEmailPassword(
+                                            context = context,
+                                            emailStr = emailState,
+                                            passwordStr = passwordState
+                                        )
+                                        isSubmitting = false
 
-                                scope.launch {
-                                    val res = StudentActivationRepository.signInWithEmailPassword(
-                                        context = context,
-                                        emailStr = emailState,
-                                        passwordStr = passwordState
-                                    )
-                                    isSubmitting = false
-
-                                    when (res) {
-                                        LoginResult.SUCCESS -> onLoginSuccess()
-                                        LoginResult.INVALID_CREDENTIALS -> {
-                                            errorMessage = "Invalid email or password. Please check your credentials."
-                                        }
-                                        LoginResult.USER_NOT_FOUND -> {
-                                            errorMessage = "No account found for this email. Please join your hostel first."
-                                        }
-                                        LoginResult.NETWORK_ERROR -> {
-                                            errorMessage = "Internet connection is required to sign in. Please reconnect and try again."
-                                        }
-                                        LoginResult.GENERIC_ERROR -> {
-                                            errorMessage = "Unable to sign in right now. Please try again."
+                                        when (res) {
+                                            LoginResult.SUCCESS -> onLoginSuccess()
+                                            LoginResult.INVALID_CREDENTIALS -> {
+                                                errorMessage = "Invalid email or password. Please check your credentials."
+                                            }
+                                            LoginResult.USER_NOT_FOUND -> {
+                                                errorMessage = "No account found for this email. Please join your hostel first."
+                                            }
+                                            LoginResult.NETWORK_ERROR -> {
+                                                errorMessage = "Internet connection is required to sign in. Please reconnect and try again."
+                                            }
+                                            LoginResult.GENERIC_ERROR -> {
+                                                errorMessage = "Unable to sign in right now. Please try again."
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        },
-                        enabled = !isSubmitting && emailState.isNotBlank() && passwordState.isNotBlank(),
-                        isLoading = isSubmitting,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                            },
+                            enabled = !isSubmitting && emailState.isNotBlank() && passwordState.isNotBlank(),
+                            isLoading = isSubmitting,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
-        }
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "New to your hostel?",
-                    style = VedaTheme.typography.bodySecondary,
-                    color = VedaMuted
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                TextButton(onClick = onActivateClick) {
-                    Text(
-                        text = "Join with your hostel code",
-                        style = VedaTheme.typography.caption,
-                        color = VedaPrimary
-                    )
-                }
-            }
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+                FluidAuthSecondary("Join your hostel", onClick = onActivateClick, enabled = !isSubmitting)
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+            }
         }
     }
 }

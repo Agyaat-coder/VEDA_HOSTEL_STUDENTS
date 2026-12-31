@@ -1,5 +1,11 @@
 package com.veda.vedahostelstudents.ui.screens.auth
 
+import com.veda.vedahostelstudents.ui.components.FluidAuthTheme
+import com.veda.vedahostelstudents.ui.components.FluidAuthHeader
+import com.veda.vedahostelstudents.ui.components.FluidAuthForm
+import com.veda.vedahostelstudents.ui.components.FluidAuthButton
+import com.veda.vedahostelstudents.ui.components.FluidAuthSecondary
+import com.veda.vedahostelstudents.ui.components.fluidAuthBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,7 +49,7 @@ import com.veda.vedahostelstudents.data.repository.StudentActivationRepository
 import com.veda.vedahostelstudents.ui.components.VedaCard
 import com.veda.vedahostelstudents.ui.components.VedaIconButton
 import com.veda.vedahostelstudents.ui.components.VedaPrimaryButton
-import com.veda.vedahostelstudents.ui.components.VedaTextField
+import com.veda.vedahostelstudents.ui.components.FluidAuthField
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
@@ -69,198 +75,188 @@ fun ForgotPasswordScreen(
     var isSuccess by remember { mutableStateOf(false) }
     var isSubmitting by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VedaCanvas)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    FluidAuthTheme {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .fluidAuthBackground()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-            // Top Nav Bar Header (STATUS BAR SAFE)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = VedaSpacingInstance.sm)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                VedaIconButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onBack,
-                    enabled = !isSubmitting,
-                    tint = VedaInk
-                )
-            }
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            if (isSuccess) {
-                // RESET PASSWORD SUCCESS CARD (PAGES 10 & 19)
-                VedaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    backgroundColor = VedaSurface,
-                    borderColor = VedaBorder,
-                    shape = VedaShapesInstance.card,
-                    contentPadding = VedaSpacingInstance.cardPadding
+                // Top Nav Bar Header (STATUS BAR SAFE)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = VedaSpacingInstance.sm)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(CircleShape)
-                                .background(VedaSuccessSoft),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CheckCircle,
-                                contentDescription = "Success",
-                                tint = VedaSuccess,
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-                        Text(
-                            text = "Check your inbox",
-                            style = VedaTheme.typography.sectionTitle,
-                            fontWeight = FontWeight.Bold,
-                            color = VedaInk
-                        )
-
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-                        Text(
-                            text = "We sent a password reset link to $emailState. Tap the link to choose a new password.",
-                            style = VedaTheme.typography.bodySecondary,
-                            color = VedaMuted
-                        )
-
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-                        VedaPrimaryButton(
-                            text = "Back to Login",
-                            onClick = onBack,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            } else {
-                VedaCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    backgroundColor = VedaSurface,
-                    borderColor = VedaBorder,
-                    shape = VedaShapesInstance.card,
-                    contentPadding = VedaSpacingInstance.cardPadding
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            text = "Reset your password",
-                            style = VedaTheme.typography.screenTitle,
-                            color = VedaInk
-                        )
-
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-                        Text(
-                            text = "Enter your account email. We'll send you a link to choose a new password.",
-                            style = VedaTheme.typography.bodySecondary,
-                            color = VedaMuted
-                        )
-
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-                        VedaTextField(
-                            value = emailState,
-                            onValueChange = {
-                                emailState = it
-                                errorMessage = null
-                            },
-                            label = "Email",
-                            placeholder = "Your registered email",
-                            enabled = !isSubmitting,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Filled.Email,
-                                    contentDescription = "Email",
-                                    tint = VedaMuted
-                                )
-                            },
-                            errorMessage = errorMessage
-                        )
-
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-                        VedaPrimaryButton(
-                            text = if (isSubmitting) "Sending..." else "Send Reset Link",
-                            onClick = {
-                                if (!isSubmitting) {
-                                    isSubmitting = true
-                                    errorMessage = null
-
-                                    scope.launch {
-                                        val res = StudentActivationRepository.sendPasswordReset(emailState)
-                                        isSubmitting = false
-                                        res.onSuccess {
-                                            isSuccess = true
-                                        }.onFailure { err ->
-                                            errorMessage = err.message ?: "Unable to send password reset email. Please check the email address."
-                                        }
-                                    }
-                                }
-                            },
-                            enabled = !isSubmitting && emailState.isNotBlank(),
-                            isLoading = isSubmitting,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Remember your password?",
-                    style = VedaTheme.typography.bodySecondary,
-                    color = VedaMuted
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                TextButton(onClick = onBack) {
-                    Text(
-                        text = "Return to Login",
-                        style = VedaTheme.typography.caption,
-                        color = VedaPrimary
+                    VedaIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                        enabled = !isSubmitting,
+                        tint = VedaInk
                     )
                 }
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                FluidAuthHeader(compact = true)
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                if (isSuccess) {
+                    // RESET PASSWORD SUCCESS CARD (PAGES 10 & 19)
+                    FluidAuthForm {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(CircleShape)
+                                    .background(VedaSuccessSoft),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = "Success",
+                                    tint = VedaSuccess,
+                                    modifier = Modifier.size(36.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                            Text(
+                                text = "Check your inbox",
+                                style = VedaTheme.typography.sectionTitle,
+                                fontWeight = FontWeight.Bold,
+                                color = VedaInk
+                            )
+
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+
+                            Text(
+                                text = "We sent a password reset link to $emailState. Tap the link to choose a new password.",
+                                style = VedaTheme.typography.bodySecondary,
+                                color = VedaMuted
+                            )
+
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                            FluidAuthButton(
+                                text = "Back to Login",
+                                onClick = onBack,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                } else {
+                    FluidAuthForm {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = "Reset your password",
+                                style = VedaTheme.typography.screenTitle,
+                                color = VedaInk
+                            )
+
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+
+                            Text(
+                                text = "Enter your account email. We'll send you a link to choose a new password.",
+                                style = VedaTheme.typography.bodySecondary,
+                                color = VedaMuted
+                            )
+
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                            FluidAuthField(
+                                value = emailState,
+                                onValueChange = {
+                                    emailState = it
+                                    errorMessage = null
+                                },
+                                label = "Email",
+                                placeholder = "Your registered email",
+                                enabled = !isSubmitting,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.Email,
+                                        contentDescription = "Email",
+                                        tint = VedaMuted
+                                    )
+                                },
+                                errorMessage = errorMessage
+                            )
+
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                            FluidAuthButton(
+                                text = if (isSubmitting) "Sending..." else "Send Reset Link",
+                                onClick = {
+                                    if (!isSubmitting) {
+                                        isSubmitting = true
+                                        errorMessage = null
+
+                                        scope.launch {
+                                            val res = StudentActivationRepository.sendPasswordReset(emailState)
+                                            isSubmitting = false
+                                            res.onSuccess {
+                                                isSuccess = true
+                                            }.onFailure { err ->
+                                                errorMessage = err.message ?: "Unable to send password reset email. Please check the email address."
+                                            }
+                                        }
+                                    }
+                                },
+                                enabled = !isSubmitting && emailState.isNotBlank(),
+                                isLoading = isSubmitting,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
             }
 
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Remember your password?",
+                        style = VedaTheme.typography.bodySecondary,
+                        color = VedaMuted
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    TextButton(onClick = onBack) {
+                        Text(
+                            text = "Return to Login",
+                            style = VedaTheme.typography.caption,
+                            color = VedaPrimary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+            }
         }
     }
 }

@@ -1,5 +1,11 @@
 package com.veda.vedahostelstudents.ui.screens.activation
 
+import com.veda.vedahostelstudents.ui.components.FluidAuthTheme
+import com.veda.vedahostelstudents.ui.components.FluidAuthHeader
+import com.veda.vedahostelstudents.ui.components.FluidAuthForm
+import com.veda.vedahostelstudents.ui.components.FluidAuthButton
+import com.veda.vedahostelstudents.ui.components.FluidAuthSecondary
+import com.veda.vedahostelstudents.ui.components.fluidAuthBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,7 +51,7 @@ import com.veda.vedahostelstudents.data.repository.AccountSetupResult
 import com.veda.vedahostelstudents.data.repository.StudentActivationRepository
 import com.veda.vedahostelstudents.ui.components.VedaCard
 import com.veda.vedahostelstudents.ui.components.VedaPrimaryButton
-import com.veda.vedahostelstudents.ui.components.VedaTextField
+import com.veda.vedahostelstudents.ui.components.FluidAuthField
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
@@ -78,240 +84,236 @@ fun SecureAccountScreen(
     var isSubmitting by remember { mutableStateOf(false) }
     var showWhyDialog by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VedaCanvas)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    FluidAuthTheme {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .fluidAuthBackground()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            VedaCard(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                backgroundColor = VedaSurface,
-                borderColor = VedaBorder,
-                shape = VedaShapesInstance.card,
-                contentPadding = VedaSpacingInstance.cardPadding
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Secure your account",
-                        style = VedaTheme.typography.screenTitle,
-                        color = VedaInk
-                    )
+                Spacer(modifier = Modifier.height(8.dp))
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+                FluidAuthHeader(compact = true)
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-                    Text(
-                        text = "Add your email and create a password for your hostel account.",
-                        style = VedaTheme.typography.bodySecondary,
-                        color = VedaMuted
-                    )
-
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-                    // Email Field
-                    VedaTextField(
-                        value = emailState,
-                        onValueChange = {
-                            emailState = it
-                            errorMessage = null
-                        },
-                        label = "Email",
-                        placeholder = "vivek.kumar@student.vbsu.ac.in",
-                        enabled = !isSubmitting,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Email,
-                                contentDescription = "Email",
-                                tint = VedaMuted
-                            )
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-                    // Password Field
-                    VedaTextField(
-                        value = passwordState,
-                        onValueChange = {
-                            passwordState = it
-                            errorMessage = null
-                        },
-                        label = "Password",
-                        placeholder = "Minimum 8 characters.",
-                        enabled = !isSubmitting,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = "Password",
-                                tint = VedaMuted
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                Icon(
-                                    imageVector = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                                    contentDescription = "Toggle password visibility",
-                                    tint = VedaMuted
-                                )
-                            }
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-                    // Confirm Password Field
-                    VedaTextField(
-                        value = confirmPasswordState,
-                        onValueChange = {
-                            confirmPasswordState = it
-                            errorMessage = null
-                        },
-                        label = "Confirm Password",
-                        placeholder = "Re-enter password",
-                        enabled = !isSubmitting,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Lock,
-                                contentDescription = "Confirm Password",
-                                tint = VedaMuted
-                            )
-                        },
-                        trailingIcon = {
-                            IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                                Icon(
-                                    imageVector = if (confirmPasswordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
-                                    contentDescription = "Toggle confirm password visibility",
-                                    tint = VedaMuted
-                                )
-                            }
-                        }
-                    )
-
-                    if (errorMessage != null) {
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
+                FluidAuthForm {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = errorMessage!!,
-                            style = VedaTheme.typography.caption,
-                            color = VedaError
+                            text = "Secure your account",
+                            style = VedaTheme.typography.screenTitle,
+                            color = VedaInk
                         )
-                    }
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-                    VedaPrimaryButton(
-                        text = if (isSubmitting) "Securing Account..." else "Create Password",
-                        onClick = {
-                            if (!isSubmitting) {
-                                isSubmitting = true
+                        Text(
+                            text = "Add your email and create a password for your hostel account.",
+                            style = VedaTheme.typography.bodySecondary,
+                            color = VedaMuted
+                        )
+
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                        // Email Field
+                        FluidAuthField(
+                            value = emailState,
+                            onValueChange = {
+                                emailState = it
                                 errorMessage = null
+                            },
+                            label = "Email",
+                            placeholder = "Email address",
+                            enabled = !isSubmitting,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Email,
+                                    contentDescription = "Email",
+                                    tint = VedaMuted
+                                )
+                            }
+                        )
 
-                                scope.launch {
-                                    val res = StudentActivationRepository.setupAccountPassword(
-                                        context = context,
-                                        emailStr = emailState,
-                                        passwordStr = passwordState,
-                                        confirmPasswordStr = confirmPasswordState
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                        // Password Field
+                        FluidAuthField(
+                            value = passwordState,
+                            onValueChange = {
+                                passwordState = it
+                                errorMessage = null
+                            },
+                            label = "Password",
+                            placeholder = "Minimum 8 characters.",
+                            enabled = !isSubmitting,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Password",
+                                    tint = VedaMuted
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(
+                                        imageVector = if (passwordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                                        contentDescription = "Toggle password visibility",
+                                        tint = VedaMuted
                                     )
-                                    isSubmitting = false
+                                }
+                            }
+                        )
 
-                                    when (res) {
-                                        AccountSetupResult.SUCCESS -> onComplete()
-                                        AccountSetupResult.INVALID_EMAIL -> {
-                                            errorMessage = "Please enter a valid email address."
-                                        }
-                                        AccountSetupResult.PASSWORD_TOO_SHORT -> {
-                                            errorMessage = "Password must be at least 8 characters."
-                                        }
-                                        AccountSetupResult.PASSWORDS_DONT_MATCH -> {
-                                            errorMessage = "Passwords do not match."
-                                        }
-                                        AccountSetupResult.EMAIL_ALREADY_IN_USE -> {
-                                            errorMessage = "This email is already associated with another account. Please use a different email address or contact your warden."
-                                        }
-                                        AccountSetupResult.WEAK_PASSWORD -> {
-                                            errorMessage = "Please choose a stronger password (at least 8 characters)."
-                                        }
-                                        AccountSetupResult.NETWORK_ERROR -> {
-                                            errorMessage = "Internet connection is required to secure your account. Please reconnect and try again."
-                                        }
-                                        AccountSetupResult.NOT_AUTHENTICATED -> {
-                                            errorMessage = "Authentication error. Please activate your key again."
-                                        }
-                                        AccountSetupResult.GENERIC_ERROR -> {
-                                            errorMessage = "Unable to create your account right now. Please try again."
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                        // Confirm Password Field
+                        FluidAuthField(
+                            value = confirmPasswordState,
+                            onValueChange = {
+                                confirmPasswordState = it
+                                errorMessage = null
+                            },
+                            label = "Confirm Password",
+                            placeholder = "Re-enter password",
+                            enabled = !isSubmitting,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Lock,
+                                    contentDescription = "Confirm Password",
+                                    tint = VedaMuted
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
+                                    Icon(
+                                        imageVector = if (confirmPasswordVisible) Icons.Filled.Visibility else Icons.Filled.VisibilityOff,
+                                        contentDescription = "Toggle confirm password visibility",
+                                        tint = VedaMuted
+                                    )
+                                }
+                            }
+                        )
+
+                        if (errorMessage != null) {
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
+                            Text(
+                                text = errorMessage!!,
+                                style = VedaTheme.typography.caption,
+                                color = VedaError
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                        FluidAuthButton(
+                            text = if (isSubmitting) "Securing Account..." else "Create Password",
+                            onClick = {
+                                if (!isSubmitting) {
+                                    isSubmitting = true
+                                    errorMessage = null
+
+                                    scope.launch {
+                                        val res = StudentActivationRepository.setupAccountPassword(
+                                            context = context,
+                                            emailStr = emailState,
+                                            passwordStr = passwordState,
+                                            confirmPasswordStr = confirmPasswordState
+                                        )
+                                        isSubmitting = false
+
+                                        when (res) {
+                                            AccountSetupResult.SUCCESS -> onComplete()
+                                            AccountSetupResult.INVALID_EMAIL -> {
+                                                errorMessage = "Please enter a valid email address."
+                                            }
+                                            AccountSetupResult.PASSWORD_TOO_SHORT -> {
+                                                errorMessage = "Password must be at least 8 characters."
+                                            }
+                                            AccountSetupResult.PASSWORDS_DONT_MATCH -> {
+                                                errorMessage = "Passwords do not match."
+                                            }
+                                            AccountSetupResult.EMAIL_ALREADY_IN_USE -> {
+                                                errorMessage = "This email is already associated with another account. Please use a different email address or contact your warden."
+                                            }
+                                            AccountSetupResult.WEAK_PASSWORD -> {
+                                                errorMessage = "Please choose a stronger password (at least 8 characters)."
+                                            }
+                                            AccountSetupResult.NETWORK_ERROR -> {
+                                                errorMessage = "Internet connection is required to secure your account. Please reconnect and try again."
+                                            }
+                                            AccountSetupResult.NOT_AUTHENTICATED -> {
+                                                errorMessage = "Authentication error. Please activate your key again."
+                                            }
+                                            AccountSetupResult.GENERIC_ERROR -> {
+                                                errorMessage = "Unable to create your account right now. Please try again."
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        },
-                        enabled = !isSubmitting && emailState.isNotBlank() && passwordState.length >= 8 && confirmPasswordState.isNotBlank(),
-                        isLoading = isSubmitting,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                            },
+                            enabled = !isSubmitting && emailState.isNotBlank() && passwordState.length >= 8 && confirmPasswordState.isNotBlank(),
+                            isLoading = isSubmitting,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                Text(
+                    text = "Use an email you can access. It will help you recover your account.",
+                    style = VedaTheme.typography.caption,
+                    color = VedaMuted
+                )
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
             }
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            Text(
-                text = "Use an email you can access. It will help you recover your account.",
-                style = VedaTheme.typography.caption,
-                color = VedaMuted
+        if (showWhyDialog) {
+            AlertDialog(
+                onDismissRequest = { showWhyDialog = false },
+                title = {
+                    Text(
+                        text = "Why do I need a password?",
+                        style = VedaTheme.typography.sectionTitle,
+                        color = VedaInk
+                    )
+                },
+                text = {
+                    Text(
+                        text = "Creating an email and password links your student activation to a permanent account.\n\nThis ensures you can safely sign in on any device, keep your attendance history secure, and recover your account if you log out.",
+                        style = VedaTheme.typography.bodySecondary,
+                        color = VedaMuted
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { showWhyDialog = false }) {
+                        Text("Got It", style = VedaTheme.typography.label, color = VedaPrimary)
+                    }
+                },
+                containerColor = VedaSurface,
+                shape = VedaShapesInstance.dialog
             )
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
         }
-    }
-
-    if (showWhyDialog) {
-        AlertDialog(
-            onDismissRequest = { showWhyDialog = false },
-            title = {
-                Text(
-                    text = "Why do I need a password?",
-                    style = VedaTheme.typography.sectionTitle,
-                    color = VedaInk
-                )
-            },
-            text = {
-                Text(
-                    text = "Creating an email and password links your student activation to a permanent account.\n\nThis ensures you can safely sign in on any device, keep your attendance history secure, and recover your account if you log out.",
-                    style = VedaTheme.typography.bodySecondary,
-                    color = VedaMuted
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { showWhyDialog = false }) {
-                    Text("Got It", style = VedaTheme.typography.label, color = VedaPrimary)
-                }
-            },
-            containerColor = VedaSurface,
-            shape = VedaShapesInstance.dialog
-        )
     }
 }

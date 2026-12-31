@@ -157,10 +157,10 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
-        enterTransition = { fadeIn(animationSpec = tween(250)) + slideInHorizontally(animationSpec = tween(250)) { it / 4 } },
+        enterTransition = { fadeIn(animationSpec = tween(250)) + slideInHorizontally(animationSpec = tween(280)) { it / 12 } },
         exitTransition = { fadeOut(animationSpec = tween(250)) },
-        popEnterTransition = { fadeIn(animationSpec = tween(250)) },
-        popExitTransition = { fadeOut(animationSpec = tween(250)) + slideOutHorizontally(animationSpec = tween(250)) { it / 4 } }
+        popEnterTransition = { fadeIn(animationSpec = tween(240)) + slideInHorizontally(animationSpec = tween(280)) { -it / 16 } },
+        popExitTransition = { fadeOut(animationSpec = tween(250)) + slideOutHorizontally(animationSpec = tween(280)) { it / 12 } }
     ) {
         // Splash Screen
         composable(Screen.Splash.route) {

@@ -1,5 +1,11 @@
 package com.veda.vedahostelstudents.ui.screens.onboarding
 
+import com.veda.vedahostelstudents.ui.components.FluidAuthTheme
+import com.veda.vedahostelstudents.ui.components.FluidAuthHeader
+import com.veda.vedahostelstudents.ui.components.FluidAuthForm
+import com.veda.vedahostelstudents.ui.components.FluidAuthButton
+import com.veda.vedahostelstudents.ui.components.FluidAuthSecondary
+import com.veda.vedahostelstudents.ui.components.fluidAuthBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,93 +61,95 @@ fun OnboardingScreen(
     onGetStarted: () -> Unit,
     onSignIn: () -> Unit = {}
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VedaCanvas)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    FluidAuthTheme {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .fluidAuthBackground()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-            Text(
-                text = "Welcome to VEDA",
-                style = VedaTheme.typography.display,
-                color = VedaInk,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-            // Feature Item Cards List
             Column(
-                verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                FeatureCard(
-                    icon = Icons.Filled.CheckCircle,
-                    title = "Mark attendance",
-                    subtitle = "During scheduled sessions"
-                )
-                FeatureCard(
-                    icon = Icons.Filled.NotificationsActive,
-                    title = "Hostel notices",
-                    subtitle = "Read announcements from your warden"
-                )
-                FeatureCard(
-                    icon = Icons.Filled.CorporateFare,
-                    title = "Hostel information",
-                    subtitle = "Room details, contacts and mess menu"
-                )
-            }
-        }
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-        // Bottom Actions Column (Join your hostel Button + Sign In Link)
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+                FluidAuthHeader()
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-            VedaPrimaryButton(
-                text = "Join your hostel",
-                onClick = onGetStarted,
-                trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
                 Text(
-                    text = "Already have an account?",
-                    style = VedaTheme.typography.bodySecondary,
-                    color = VedaMuted
+                    text = "Welcome to VEDA",
+                    style = VedaTheme.typography.display,
+                    color = VedaInk,
+                    textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.width(4.dp))
-                TextButton(onClick = onSignIn) {
-                    Text(
-                        text = "Sign In",
-                        style = VedaTheme.typography.caption,
-                        fontWeight = FontWeight.Bold,
-                        color = VedaPrimary
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                // Feature Item Cards List
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
+                ) {
+                    FeatureCard(
+                        icon = Icons.Filled.CheckCircle,
+                        title = "Mark attendance",
+                        subtitle = "During scheduled sessions"
+                    )
+                    FeatureCard(
+                        icon = Icons.Filled.NotificationsActive,
+                        title = "Hostel notices",
+                        subtitle = "Read announcements from your warden"
+                    )
+                    FeatureCard(
+                        icon = Icons.Filled.CorporateFare,
+                        title = "Hostel information",
+                        subtitle = "Room details, contacts and mess menu"
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+            // Bottom Actions Column (Join your hostel Button + Sign In Link)
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
+
+                FluidAuthButton(
+                    text = "Join your hostel",
+                    onClick = onGetStarted,
+                    trailingIcon = Icons.AutoMirrored.Filled.ArrowForward,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Already have an account?",
+                        style = VedaTheme.typography.bodySecondary,
+                        color = VedaMuted
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    TextButton(onClick = onSignIn) {
+                        Text(
+                            text = "Sign In",
+                            style = VedaTheme.typography.caption,
+                            fontWeight = FontWeight.Bold,
+                            color = VedaPrimary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+            }
         }
     }
 }

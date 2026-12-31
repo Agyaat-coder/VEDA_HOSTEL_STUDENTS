@@ -1,5 +1,11 @@
 package com.veda.vedahostelstudents.ui.screens.activation
 
+import com.veda.vedahostelstudents.ui.components.FluidAuthTheme
+import com.veda.vedahostelstudents.ui.components.FluidAuthHeader
+import com.veda.vedahostelstudents.ui.components.FluidAuthForm
+import com.veda.vedahostelstudents.ui.components.FluidAuthButton
+import com.veda.vedahostelstudents.ui.components.FluidAuthSecondary
+import com.veda.vedahostelstudents.ui.components.fluidAuthBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,7 +57,7 @@ import com.veda.vedahostelstudents.data.repository.StudentRegistrationInput
 import com.veda.vedahostelstudents.ui.components.VedaCard
 import com.veda.vedahostelstudents.ui.components.VedaIconButton
 import com.veda.vedahostelstudents.ui.components.VedaPrimaryButton
-import com.veda.vedahostelstudents.ui.components.VedaTextField
+import com.veda.vedahostelstudents.ui.components.FluidAuthField
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
 import com.veda.vedahostelstudents.ui.theme.VedaBorder
 import com.veda.vedahostelstudents.ui.theme.VedaCanvas
@@ -92,351 +98,324 @@ fun AccountActivationScreen(
         roomNumber.trim().isNotBlank() &&
         StudentActivationRepository.isValidPhone(phoneNumber)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(VedaCanvas)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .imePadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+    FluidAuthTheme {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .fluidAuthBackground()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Top
         ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-            // Top Navigation Bar (STATUS BAR SAFE)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = VedaSpacingInstance.xs)
-            ) {
-                VedaIconButton(
-                    icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    onClick = onBack,
-                    enabled = !isSubmitting,
-                    tint = VedaInk
-                )
-            }
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-            // Branding Badge
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(VedaAccentSoft),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Apartment,
-                    contentDescription = "Join Hostel",
-                    tint = VedaPrimary,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-            Text(
-                text = "VEDA RESIDENCE",
-                style = VedaTheme.typography.caption,
-                color = VedaPrimary
-            )
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-            // Self-Registration Form Card (Hostel-Code-Only Spark Flow)
-            VedaCard(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                backgroundColor = VedaSurface,
-                borderColor = VedaBorder,
-                shape = VedaShapesInstance.card,
-                contentPadding = VedaSpacingInstance.cardPadding
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = "Join your hostel",
-                        style = VedaTheme.typography.screenTitle,
-                        color = VedaInk
-                    )
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-                    Text(
-                        text = "Enter the hostel code shared by your warden and fill in your details.",
-                        style = VedaTheme.typography.bodySecondary,
-                        color = VedaMuted
-                    )
-
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
-
-                    VedaTextField(
-                        value = hostelCode,
-                        onValueChange = { input ->
-                            hostelCode = input.uppercase().filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(32)
-                            errorMessage = null
-                        },
-                        label = "Hostel Code",
-                        placeholder = "e.g. CHARAK4829",
+                // Top Navigation Bar (STATUS BAR SAFE)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = VedaSpacingInstance.xs)
+                ) {
+                    VedaIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
                         enabled = !isSubmitting,
-                        leadingIcon = {
-                            Icon(Icons.Filled.Apartment, contentDescription = null, tint = VedaMuted)
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Characters,
-                            keyboardType = KeyboardType.Ascii,
-                            imeAction = ImeAction.Next
-                        )
+                        tint = VedaInk
                     )
+                }
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-                    VedaTextField(
-                        value = fullName,
-                        onValueChange = {
-                            fullName = it
-                            errorMessage = null
-                        },
-                        label = "Full Name",
-                        placeholder = "Enter your full name",
-                        enabled = !isSubmitting,
-                        leadingIcon = {
-                            Icon(Icons.Filled.Person, contentDescription = null, tint = VedaMuted)
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
+                FluidAuthHeader(compact = true)
+                Spacer(modifier = Modifier.height(16.dp))
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-                    VedaTextField(
-                        value = fatherName,
-                        onValueChange = {
-                            fatherName = it
-                            errorMessage = null
-                        },
-                        label = "Father's Name",
-                        placeholder = "Enter father's full name",
-                        enabled = !isSubmitting,
-                        leadingIcon = {
-                            Icon(Icons.Filled.Badge, contentDescription = null, tint = VedaMuted)
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Words,
-                            imeAction = ImeAction.Next
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
-                    ) {
-                        VedaTextField(
-                            value = branch,
-                            onValueChange = {
-                                branch = it
-                                errorMessage = null
-                            },
-                            label = "Branch",
-                            placeholder = "e.g. CSE",
-                            enabled = !isSubmitting,
-                            modifier = Modifier.weight(1f),
-                            leadingIcon = {
-                                Icon(Icons.Filled.School, contentDescription = null, tint = VedaMuted)
-                            },
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Characters,
-                                imeAction = ImeAction.Next
-                            )
-                        )
-
-                        VedaTextField(
-                            value = roomNumber,
-                            onValueChange = {
-                                roomNumber = it.uppercase().take(12)
-                                errorMessage = null
-                            },
-                            label = "Room No.",
-                            placeholder = "e.g. 101",
-                            enabled = !isSubmitting,
-                            modifier = Modifier.weight(1f),
-                            leadingIcon = {
-                                Icon(Icons.Filled.MeetingRoom, contentDescription = null, tint = VedaMuted)
-                            },
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Characters,
-                                imeAction = ImeAction.Next
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-                    VedaTextField(
-                        value = phoneNumber,
-                        onValueChange = { input ->
-                            phoneNumber = input.filter { it.isDigit() }.take(10)
-                            errorMessage = null
-                        },
-                        label = "Phone Number",
-                        placeholder = "10-digit mobile number",
-                        enabled = !isSubmitting,
-                        leadingIcon = {
-                            Icon(Icons.Filled.Phone, contentDescription = null, tint = VedaMuted)
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Phone,
-                            imeAction = ImeAction.Done
-                        )
-                    )
-
-                    if (errorMessage != null) {
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
+                // Self-Registration Form Card (Hostel-Code-Only Spark Flow)
+                FluidAuthForm {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
-                            text = errorMessage!!,
-                            style = VedaTheme.typography.caption,
-                            color = VedaError
+                            text = "Join your hostel",
+                            style = VedaTheme.typography.screenTitle,
+                            color = VedaInk
                         )
-                    }
 
-                    Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
-                    VedaPrimaryButton(
-                        text = if (isSubmitting) "Joining Hostel..." else "Join Hostel",
-                        onClick = {
-                            if (!isSubmitting) {
-                                isSubmitting = true
+                        Text(
+                            text = "Enter the hostel code shared by your warden and fill in your details.",
+                            style = VedaTheme.typography.bodySecondary,
+                            color = VedaMuted
+                        )
+
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
+
+                        FluidAuthField(
+                            value = hostelCode,
+                            onValueChange = { input ->
+                                hostelCode = input.uppercase().filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(32)
                                 errorMessage = null
+                            },
+                            label = "Hostel Code",
+                            placeholder = "e.g. CHARAK4829",
+                            enabled = !isSubmitting,
+                            leadingIcon = {
+                                Icon(Icons.Filled.Apartment, contentDescription = null, tint = VedaMuted)
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Characters,
+                                keyboardType = KeyboardType.Ascii,
+                                imeAction = ImeAction.Next
+                            )
+                        )
 
-                                scope.launch {
-                                    val res = StudentActivationRepository.joinHostelWithCode(
-                                        context = context,
-                                        input = StudentRegistrationInput(
-                                            hostelCode = hostelCode,
-                                            fullName = fullName,
-                                            fatherName = fatherName,
-                                            branch = branch,
-                                            roomNumber = roomNumber,
-                                            phoneNumber = phoneNumber
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                        FluidAuthField(
+                            value = fullName,
+                            onValueChange = {
+                                fullName = it
+                                errorMessage = null
+                            },
+                            label = "Full Name",
+                            placeholder = "Enter your full name",
+                            enabled = !isSubmitting,
+                            leadingIcon = {
+                                Icon(Icons.Filled.Person, contentDescription = null, tint = VedaMuted)
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Next
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                        FluidAuthField(
+                            value = fatherName,
+                            onValueChange = {
+                                fatherName = it
+                                errorMessage = null
+                            },
+                            label = "Father's Name",
+                            placeholder = "Enter father's full name",
+                            enabled = !isSubmitting,
+                            leadingIcon = {
+                                Icon(Icons.Filled.Badge, contentDescription = null, tint = VedaMuted)
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Next
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
+                        ) {
+                            FluidAuthField(
+                                value = branch,
+                                onValueChange = {
+                                    branch = it
+                                    errorMessage = null
+                                },
+                                label = "Branch",
+                                placeholder = "e.g. CSE",
+                                enabled = !isSubmitting,
+                                modifier = Modifier.weight(1f),
+                                leadingIcon = {
+                                    Icon(Icons.Filled.School, contentDescription = null, tint = VedaMuted)
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Characters,
+                                    imeAction = ImeAction.Next
+                                )
+                            )
+
+                            FluidAuthField(
+                                value = roomNumber,
+                                onValueChange = {
+                                    roomNumber = it.uppercase().take(12)
+                                    errorMessage = null
+                                },
+                                label = "Room No.",
+                                placeholder = "e.g. 101",
+                                enabled = !isSubmitting,
+                                modifier = Modifier.weight(1f),
+                                leadingIcon = {
+                                    Icon(Icons.Filled.MeetingRoom, contentDescription = null, tint = VedaMuted)
+                                },
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Characters,
+                                    imeAction = ImeAction.Next
+                                )
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+
+                        FluidAuthField(
+                            value = phoneNumber,
+                            onValueChange = { input ->
+                                phoneNumber = input.filter { it.isDigit() }.take(10)
+                                errorMessage = null
+                            },
+                            label = "Phone Number",
+                            placeholder = "10-digit mobile number",
+                            enabled = !isSubmitting,
+                            leadingIcon = {
+                                Icon(Icons.Filled.Phone, contentDescription = null, tint = VedaMuted)
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Phone,
+                                imeAction = ImeAction.Done
+                            )
+                        )
+
+                        if (errorMessage != null) {
+                            Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
+                            Text(
+                                text = errorMessage!!,
+                                style = VedaTheme.typography.caption,
+                                color = VedaError
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
+
+                        FluidAuthButton(
+                            text = if (isSubmitting) "Joining Hostel..." else "Join Hostel",
+                            onClick = {
+                                if (!isSubmitting) {
+                                    isSubmitting = true
+                                    errorMessage = null
+
+                                    scope.launch {
+                                        val res = StudentActivationRepository.joinHostelWithCode(
+                                            context = context,
+                                            input = StudentRegistrationInput(
+                                                hostelCode = hostelCode,
+                                                fullName = fullName,
+                                                fatherName = fatherName,
+                                                branch = branch,
+                                                roomNumber = roomNumber,
+                                                phoneNumber = phoneNumber
+                                            )
                                         )
-                                    )
-                                    isSubmitting = false
+                                        isSubmitting = false
 
-                                    when (res) {
-                                        ActivationResult.SUCCESS -> onActivateSuccess()
-                                        ActivationResult.INVALID_CODE -> {
-                                            errorMessage = "Invalid hostel code. Please check with your warden and try again."
-                                        }
-                                        ActivationResult.HOSTEL_INACTIVE -> {
-                                            errorMessage = "This hostel code is currently inactive. Please contact your warden."
-                                        }
-                                        ActivationResult.INVALID_DETAILS -> {
-                                            errorMessage = "Please fill in your name, father's name, branch, and room number."
-                                        }
-                                        ActivationResult.INVALID_PHONE -> {
-                                            errorMessage = "Please enter a valid 10-digit mobile number."
-                                        }
-                                        ActivationResult.ALREADY_ACTIVATED,
-                                        ActivationResult.ALREADY_USED -> {
-                                            errorMessage = "This account is already joined to a hostel. Please log in instead."
-                                        }
-                                        ActivationResult.ACCOUNT_DEACTIVATED -> {
-                                            errorMessage = "This student account has been deactivated. Please contact your warden."
-                                        }
-                                        ActivationResult.CONFLICTING_MAPPING -> {
-                                            errorMessage = "This account is already linked to another hostel. Please contact your warden."
-                                        }
-                                        ActivationResult.DUPLICATE_KEY -> {
-                                            errorMessage = "Duplicate hostel code record found. Please contact your warden."
-                                        }
-                                        ActivationResult.TOO_MANY_ATTEMPTS -> {
-                                            errorMessage = "Too many attempts. Please wait a few minutes and try again."
-                                        }
-                                        ActivationResult.NETWORK_ERROR -> {
-                                            errorMessage = "Network error. Please check your internet connection."
-                                        }
-                                        ActivationResult.PERMISSION_DENIED -> {
-                                            errorMessage = "Unable to join right now due to permission rules. Please ask your warden to verify the hostel code."
-                                        }
-                                        ActivationResult.SERVICE_UNAVAILABLE -> {
-                                            errorMessage = "Firebase service is temporarily unavailable. Please try again."
-                                        }
-                                        ActivationResult.TIMEOUT -> {
-                                            errorMessage = "The request timed out. Please try again."
-                                        }
-                                        ActivationResult.GENERIC_ERROR -> {
-                                            errorMessage = "Unable to join your hostel right now. Please try again."
+                                        when (res) {
+                                            ActivationResult.SUCCESS -> onActivateSuccess()
+                                            ActivationResult.INVALID_CODE -> {
+                                                errorMessage = "Invalid hostel code. Please check with your warden and try again."
+                                            }
+                                            ActivationResult.HOSTEL_INACTIVE -> {
+                                                errorMessage = "This hostel code is currently inactive. Please contact your warden."
+                                            }
+                                            ActivationResult.INVALID_DETAILS -> {
+                                                errorMessage = "Please fill in your name, father's name, branch, and room number."
+                                            }
+                                            ActivationResult.INVALID_PHONE -> {
+                                                errorMessage = "Please enter a valid 10-digit mobile number."
+                                            }
+                                            ActivationResult.ALREADY_ACTIVATED,
+                                            ActivationResult.ALREADY_USED -> {
+                                                errorMessage = "This account is already joined to a hostel. Please log in instead."
+                                            }
+                                            ActivationResult.ACCOUNT_DEACTIVATED -> {
+                                                errorMessage = "This student account has been deactivated. Please contact your warden."
+                                            }
+                                            ActivationResult.CONFLICTING_MAPPING -> {
+                                                errorMessage = "This account is already linked to another hostel. Please contact your warden."
+                                            }
+                                            ActivationResult.DUPLICATE_KEY -> {
+                                                errorMessage = "Duplicate hostel code record found. Please contact your warden."
+                                            }
+                                            ActivationResult.TOO_MANY_ATTEMPTS -> {
+                                                errorMessage = "Too many attempts. Please wait a few minutes and try again."
+                                            }
+                                            ActivationResult.NETWORK_ERROR -> {
+                                                errorMessage = "Network error. Please check your internet connection."
+                                            }
+                                            ActivationResult.PERMISSION_DENIED -> {
+                                                errorMessage = "Unable to join right now due to permission rules. Please ask your warden to verify the hostel code."
+                                            }
+                                            ActivationResult.SERVICE_UNAVAILABLE -> {
+                                                errorMessage = "Firebase service is temporarily unavailable. Please try again."
+                                            }
+                                            ActivationResult.TIMEOUT -> {
+                                                errorMessage = "The request timed out. Please try again."
+                                            }
+                                            ActivationResult.GENERIC_ERROR -> {
+                                                errorMessage = "Unable to join your hostel right now. Please try again."
+                                            }
                                         }
                                     }
                                 }
-                            }
-                        },
-                        enabled = canSubmit,
-                        isLoading = isSubmitting,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                            },
+                            enabled = canSubmit,
+                            isLoading = isSubmitting,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
-        }
 
-        // Bottom Actions & Support Section
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+            // Bottom Actions & Support Section
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = "Already joined?",
-                    style = VedaTheme.typography.bodySecondary,
-                    color = VedaMuted
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                TextButton(onClick = onLoginClick) {
-                    Text(
-                        text = "Log in",
-                        style = VedaTheme.typography.caption,
-                        fontWeight = FontWeight.Bold,
-                        color = VedaPrimary
-                    )
-                }
-            }
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Need the hostel code?",
-                    style = VedaTheme.typography.bodySecondary,
-                    color = VedaMuted
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                TextButton(onClick = onBack) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Text(
-                        text = "Ask your warden office",
-                        style = VedaTheme.typography.caption,
-                        color = VedaPrimary
+                        text = "Already joined?",
+                        style = VedaTheme.typography.bodySecondary,
+                        color = VedaMuted
                     )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    TextButton(onClick = onLoginClick) {
+                        Text(
+                            text = "Log in",
+                            style = VedaTheme.typography.caption,
+                            fontWeight = FontWeight.Bold,
+                            color = VedaPrimary
+                        )
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Need the hostel code?",
+                        style = VedaTheme.typography.bodySecondary,
+                        color = VedaMuted
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    TextButton(onClick = onBack) {
+                        Text(
+                            text = "Ask your warden office",
+                            style = VedaTheme.typography.caption,
+                            color = VedaPrimary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
+            }
         }
     }
 }
