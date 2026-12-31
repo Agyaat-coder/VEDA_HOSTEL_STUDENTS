@@ -3,6 +3,9 @@ package com.veda.vedahostelstudents.ui.components
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -35,9 +38,15 @@ import androidx.compose.ui.unit.sp
 import com.veda.vedahostelstudents.R
 import com.veda.vedahostelstudents.ui.theme.LocalVedaColors
 
+private val AuthEase = CubicBezierEasing(.22f, .75f, .18f, 1f)
+private val LocalAuthEntrance = staticCompositionLocalOf<() -> Float> { { 1f } }
+
 /** Authentication-only palette: never changes the approved dashboard theme. */
 @Composable
 internal fun FluidAuthTheme(content: @Composable () -> Unit) {
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f, tween(460, easing = AuthEase)) }
+    val progress = remember { { entrance.value } }
     val current = LocalVedaColors.current
     val dark = current.isDark
     val canvas = if (dark) Color(0xFF140D23) else Color(0xFFFAF5F0)
@@ -49,7 +58,7 @@ internal fun FluidAuthTheme(content: @Composable () -> Unit) {
     val palette = current.copy(canvas = canvas, surface = surface, raised = if (dark) Color(0xFF332345) else Color(0xFFEDE2F3),
         ink = ink, muted = muted, primary = accent, secondary = accent, border = border,
         accentSoft = if (dark) Color(0xFF3B2852) else Color(0xFFE8D9F1))
-    CompositionLocalProvider(LocalVedaColors provides palette) {
+    CompositionLocalProvider(LocalVedaColors provides palette, LocalAuthEntrance provides progress) {
         MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(
             background = canvas, surface = surface, surfaceVariant = palette.raised,
             onBackground = ink, onSurface = ink, onSurfaceVariant = muted, primary = accent,
@@ -61,7 +70,8 @@ internal fun FluidAuthTheme(content: @Composable () -> Unit) {
 /** Cached paths, no continuous animation or large background bitmaps. */
 @Composable
 internal fun Modifier.fluidAuthBackground(compact: Boolean = false): Modifier {
-    val bend by animateFloatAsState(if (compact) .88f else 1f, tween(290, easing = FastOutSlowInEasing), label = "authCurve")
+    val entrance = LocalAuthEntrance.current
+    val bend by animateFloatAsState(if (compact) .80f else 1f, tween(440, easing = AuthEase), label = "authCurve")
     val dark = MaterialTheme.colorScheme.background.red < 0.4f
     val base = MaterialTheme.colorScheme.background
     val layer = if (dark) Color(0xFF342050) else Color(0xFFE9DAF0)
@@ -70,11 +80,13 @@ internal fun Modifier.fluidAuthBackground(compact: Boolean = false): Modifier {
     return drawWithCache {
         val w = size.width
         val h = size.height
-        val top = minOf(h * 0.52f, 310.dp.toPx()) * bend
+        val progress = entrance().coerceIn(0f, 1f)
+        val top = minOf(h * 0.52f, 310.dp.toPx()) * bend * (.68f + .32f * progress)
+        val wave = 1f - progress
         val lower = minOf(h * 0.13f, 84.dp.toPx())
         val silhouette = Path().apply {
             moveTo(0f, 0f); lineTo(w, 0f); lineTo(w, top * .68f)
-            cubicTo(w * .74f, top * 1.05f, w * .38f, top * .62f, 0f, top)
+            cubicTo(w * (.74f - .08f * wave), top * (1.05f + .18f * wave), w * (.38f + .12f * wave), top * (.62f - .20f * wave), 0f, top)
             close()
         }
         val upperSilhouette = Path().apply {
@@ -84,7 +96,7 @@ internal fun Modifier.fluidAuthBackground(compact: Boolean = false): Modifier {
         }
         val ridge = Path().apply {
             moveTo(0f, top)
-            cubicTo(w * .38f, top * .62f, w * .74f, top * 1.05f, w, top * .68f)
+            cubicTo(w * (.38f + .12f * wave), top * (.62f - .20f * wave), w * (.74f - .08f * wave), top * (1.05f + .18f * wave), w, top * .68f)
         }
         val bottom = Path().apply {
             moveTo(0f, h); lineTo(w, h); lineTo(w, h - lower)
@@ -108,15 +120,24 @@ internal fun FluidAuthHeader(compact: Boolean = false) {
     val dark = MaterialTheme.colorScheme.background.red < .4f
     val engraving = if (dark) MaterialTheme.colorScheme.primary.copy(alpha = .72f)
         else MaterialTheme.colorScheme.onBackground.copy(alpha = .56f)
-    val artHeight by animateDpAsState(if (compact) 72.dp else 112.dp, tween(260), label = "authArt")
-    val logoSize by animateDpAsState(if (compact) 54.dp else 70.dp, tween(260), label = "authLogo")
+    val entrance = LocalAuthEntrance.current
+    val artHeight by animateDpAsState(if (compact) 72.dp else 112.dp, tween(440, easing = AuthEase), label = "authArt")
+    val logoSize by animateDpAsState(if (compact) 54.dp else 70.dp, tween(440, easing = AuthEase), label = "authLogo")
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Image(painterResource(R.drawable.veda_facade), contentDescription = null,
-            modifier = Modifier.fillMaxWidth(.92f).height(artHeight),
+            modifier = Modifier.fillMaxWidth(.92f).height(artHeight).graphicsLayer {
+                val p = entrance()
+                alpha = .45f + .55f * p
+                translationY = -18.dp.toPx() * (1f - p)
+            },
             contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(engraving))
         Spacer(Modifier.height(6.dp))
         Image(painterResource(R.drawable.ic_veda_logo), contentDescription = null,
-            modifier = Modifier.size(logoSize),
+            modifier = Modifier.size(logoSize).graphicsLayer {
+                val p = entrance()
+                scaleX = .84f + .16f * p; scaleY = scaleX
+                translationY = 10.dp.toPx() * (1f - p)
+            },
             contentScale = ContentScale.Fit)
         Spacer(Modifier.height(8.dp))
         Text("VEDA Residence", fontWeight = FontWeight.Bold,
@@ -127,14 +148,18 @@ internal fun FluidAuthHeader(compact: Boolean = false) {
 /** Finite, cancellable entrance motion. Compose respects the animator duration scale. */
 @Composable
 internal fun FluidAuthForm(mode: Any = Unit, content: @Composable ColumnScope.() -> Unit) {
-    val reveal = remember { Animatable(1f) }
+    val reveal = remember { Animatable(0f) }
     LaunchedEffect(mode) {
         reveal.snapTo(0f)
-        reveal.animateTo(1f, tween(260, easing = FastOutSlowInEasing))
+        reveal.animateTo(1f, tween(460, easing = AuthEase))
     }
     Column(Modifier.fillMaxWidth().graphicsLayer {
-        alpha = reveal.value
-        translationY = (1f - reveal.value) * 12.dp.toPx()
+        val p = reveal.value
+        alpha = .20f + .80f * p
+        translationY = (1f - p) * 32.dp.toPx()
+        transformOrigin = TransformOrigin(.5f, 0f)
+        scaleX = .97f + .03f * p
+        scaleY = scaleX
     }, content = content)
 }
 
@@ -151,8 +176,8 @@ internal fun FluidAuthButton(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled && !isLoading) .98f else 1f,
-        tween(110, easing = FastOutSlowInEasing), label = "authPress")
+    val scale by animateFloatAsState(if (pressed && enabled && !isLoading) .955f else 1f,
+        if (pressed) tween(95, easing = FastOutSlowInEasing) else spring(dampingRatio = .82f, stiffness = 520f), label = "authPress")
     val view = LocalView.current
     val dark = MaterialTheme.colorScheme.background.red < .4f
     val fill = if (dark) Color(0xFF7642A7) else MaterialTheme.colorScheme.primary

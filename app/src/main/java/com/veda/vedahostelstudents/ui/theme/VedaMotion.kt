@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -35,7 +36,7 @@ object VedaMotion {
 
 /**
  * Reusable press feedback modifier (`vedaPressable`).
- * Provides subtle scale feedback (1.0 -> 0.98 -> 1.0) on tap over 100ms
+ * Provides subtle scale feedback (1.0 -> 0.955 -> 1.0) on tap over 100ms
  * without delaying click callbacks or altering card dimensions.
  */
 fun Modifier.vedaPressable(
@@ -46,8 +47,8 @@ fun Modifier.vedaPressable(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val scale by animateFloatAsState(
-        targetValue = if (isPressed && enabled) 0.98f else 1.0f,
-        animationSpec = VedaMotion.FastSpec,
+        targetValue = if (isPressed && enabled) 0.955f else 1.0f,
+        animationSpec = if (isPressed) VedaMotion.FastSpec else spring(dampingRatio = .82f, stiffness = 520f),
         label = "pressScale"
     )
 

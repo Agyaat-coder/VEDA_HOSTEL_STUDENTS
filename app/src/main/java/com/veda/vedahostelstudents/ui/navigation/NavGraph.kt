@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
+import com.veda.vedahostelstudents.ui.components.fluidPageDepth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.AlertDialog
@@ -157,10 +159,18 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
-        enterTransition = { fadeIn(animationSpec = tween(250)) + slideInHorizontally(animationSpec = tween(280)) { it / 12 } },
-        exitTransition = { fadeOut(animationSpec = tween(250)) },
-        popEnterTransition = { fadeIn(animationSpec = tween(240)) + slideInHorizontally(animationSpec = tween(280)) { -it / 16 } },
-        popExitTransition = { fadeOut(animationSpec = tween(250)) + slideOutHorizontally(animationSpec = tween(280)) { it / 12 } }
+        enterTransition = {
+            fadeIn(tween(300)) + slideInHorizontally(tween(380, easing = CubicBezierEasing(.22f, .75f, .18f, 1f))) { it / 3 }
+        },
+        exitTransition = {
+            fadeOut(tween(290)) + slideOutHorizontally(tween(380, easing = CubicBezierEasing(.22f, .75f, .18f, 1f))) { -it / 5 }
+        },
+        popEnterTransition = {
+            fadeIn(tween(300)) + slideInHorizontally(tween(380, easing = CubicBezierEasing(.22f, .75f, .18f, 1f))) { -it / 5 }
+        },
+        popExitTransition = {
+            fadeOut(tween(290)) + slideOutHorizontally(tween(380, easing = CubicBezierEasing(.22f, .75f, .18f, 1f))) { it / 3 }
+        }
     ) {
         // Splash Screen
         composable(Screen.Splash.route) {
@@ -322,6 +332,7 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                         OfflineStatus()
                         VedaBottomBar(
                             currentTab = currentTab,
+                            pagerPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction },
                             onTabSelected = { tab ->
                                 if (tab != currentTab) tabFeedback()
                                 scope.launch {
@@ -344,79 +355,83 @@ fun AppNavGraph(initialIntent: android.content.Intent? = null) {
                         userScrollEnabled = true,
                         modifier = Modifier.fillMaxSize()
                     ) { page ->
-                        when (BottomTab.entries[page]) {
-                            BottomTab.TODAY -> {
-                                TodayScreen(
-                                    onReportProblemClick = { navController.navigate(Screen.ReportProblem.route) { launchSingleTop = true } },
-                                    onSendFeedbackClick = { navController.navigate(Screen.SendFeedback.route) { launchSingleTop = true } },
-                                    menu = messMenu,
-                                    latest = notices.filter { it.isActive }.maxByOrNull { it.createdAt?.time ?: 0L },
-                                    student = student,
-                                    activeSession = activeSession,
-                                    nextSessionInfo = nextSessionInfo,
-                                    schedule = attendanceSchedule,
-                                    hasMarkedCurrentSession = hasMarkedCurrentSession,
-                                    currentSessionRecord = currentSessionRecord,
-                                    unreadNoticesCount = unreadNoticesCount,
-                                    onNoticesClick = {
-                                        navController.navigate(Screen.HostelNotices.route)
-                                    },
-                                    onMessMenuClick = {
-                                        navController.navigate(Screen.MessMenu.route)
-                                    },
-                                    onContactsClick = {
-                                        navController.navigate(Screen.HostelContacts.route)
-                                    },
-                                    onHostelInfoClick = {
-                                        scope.launch {
-                                            pagerState.animateScrollToPage(BottomTab.HOSTEL.ordinal)
-                                        }
-                                    }
-                                )
-                            }
-
-                            BottomTab.ACTIVITY -> {
-                                ActivityScreen(
-                                    attendanceHistory = attendanceHistory,
-                                    isLoading = isHistoryLoading,
-                                    errorMessage = historyError,
-                                    onViewAllAttendance = {
-                                        navController.navigate(Screen.AttendanceHistory.route)
-                                    }
-                                )
-                            }
-
-                            BottomTab.HOSTEL -> {
-                                HostelScreen(
-                                    student = student,
-                                    hostelInfo = hostelInfo,
-                                    isLoading = isHostelLoading,
-                                    errorMessage = hostelError,
-                                    onViewAllContactsClick = {
-                                        navController.navigate(Screen.HostelContacts.route)
-                                    }
-                                )
-                            }
-
-                            BottomTab.ME -> {
-                                ProfileScreen(
-                                    student = student,
-                                    appearanceValue = appearancePref,
-                                    onAccountClick = { navController.navigate(Screen.AccountDetails.route) },
-                                    onAppearanceClick = { navController.navigate(Screen.Appearance.route) },
-                                    onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
-                                    onMyReportsClick = { navController.navigate(Screen.MyReports.route) },
-                                    onHelpFeedbackClick = { navController.navigate(Screen.HelpFeedback.route) },
-                                    onAboutVedaClick = { navController.navigate(Screen.AboutVeda.route) },
-                                    onSignOutClick = {
-                                        scope.launch {
-                                            HostelRepository.signOutWithTokenCleanup(context)
-                                            navController.navigate(Screen.Login.route) {
-                                                popUpTo(Screen.MainContainer.route) { inclusive = true }
+                        Box(Modifier.fillMaxSize().fluidPageDepth {
+                            pagerState.currentPage + pagerState.currentPageOffsetFraction - page
+                        }) {
+                            when (BottomTab.entries[page]) {
+                                BottomTab.TODAY -> {
+                                    TodayScreen(
+                                        onReportProblemClick = { navController.navigate(Screen.ReportProblem.route) { launchSingleTop = true } },
+                                        onSendFeedbackClick = { navController.navigate(Screen.SendFeedback.route) { launchSingleTop = true } },
+                                        menu = messMenu,
+                                        latest = notices.filter { it.isActive }.maxByOrNull { it.createdAt?.time ?: 0L },
+                                        student = student,
+                                        activeSession = activeSession,
+                                        nextSessionInfo = nextSessionInfo,
+                                        schedule = attendanceSchedule,
+                                        hasMarkedCurrentSession = hasMarkedCurrentSession,
+                                        currentSessionRecord = currentSessionRecord,
+                                        unreadNoticesCount = unreadNoticesCount,
+                                        onNoticesClick = {
+                                            navController.navigate(Screen.HostelNotices.route)
+                                        },
+                                        onMessMenuClick = {
+                                            navController.navigate(Screen.MessMenu.route)
+                                        },
+                                        onContactsClick = {
+                                            navController.navigate(Screen.HostelContacts.route)
+                                        },
+                                        onHostelInfoClick = {
+                                            scope.launch {
+                                                pagerState.animateScrollToPage(BottomTab.HOSTEL.ordinal)
                                             }
                                         }
-                                    }
-                                )
+                                    )
+                                }
+
+                                BottomTab.ACTIVITY -> {
+                                    ActivityScreen(
+                                        attendanceHistory = attendanceHistory,
+                                        isLoading = isHistoryLoading,
+                                        errorMessage = historyError,
+                                        onViewAllAttendance = {
+                                            navController.navigate(Screen.AttendanceHistory.route)
+                                        }
+                                    )
+                                }
+
+                                BottomTab.HOSTEL -> {
+                                    HostelScreen(
+                                        student = student,
+                                        hostelInfo = hostelInfo,
+                                        isLoading = isHostelLoading,
+                                        errorMessage = hostelError,
+                                        onViewAllContactsClick = {
+                                            navController.navigate(Screen.HostelContacts.route)
+                                        }
+                                    )
+                                }
+
+                                BottomTab.ME -> {
+                                    ProfileScreen(
+                                        student = student,
+                                        appearanceValue = appearancePref,
+                                        onAccountClick = { navController.navigate(Screen.AccountDetails.route) },
+                                        onAppearanceClick = { navController.navigate(Screen.Appearance.route) },
+                                        onNotificationsClick = { navController.navigate(Screen.Notifications.route) },
+                                        onMyReportsClick = { navController.navigate(Screen.MyReports.route) },
+                                        onHelpFeedbackClick = { navController.navigate(Screen.HelpFeedback.route) },
+                                        onAboutVedaClick = { navController.navigate(Screen.AboutVeda.route) },
+                                        onSignOutClick = {
+                                            scope.launch {
+                                                HostelRepository.signOutWithTokenCleanup(context)
+                                                navController.navigate(Screen.Login.route) {
+                                                    popUpTo(Screen.MainContainer.route) { inclusive = true }
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }

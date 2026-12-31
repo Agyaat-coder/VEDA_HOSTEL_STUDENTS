@@ -57,8 +57,15 @@ enum class BottomTab(
 fun VedaBottomBar(
     currentTab: BottomTab,
     onTabSelected: (BottomTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    pagerPosition: (() -> Float)? = null
 ) {
+    val fallback by animateFloatAsState(
+        targetValue = currentTab.ordinal.toFloat(),
+        animationSpec = spring(dampingRatio = .9f, stiffness = 320f),
+        label = "tabTrailPosition"
+    )
+    val trailColor = VedaAccentSoft
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -76,8 +83,9 @@ fun VedaBottomBar(
                 modifier = Modifier
                     .fillMaxWidth()
                     .selectableGroup()
-                    .padding(horizontal = 5.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .padding(horizontal = 5.dp, vertical = 3.dp)
+                    .fluidTabTrail(BottomTab.entries.size, { pagerPosition?.invoke() ?: fallback }, trailColor, 46),
+                verticalAlignment = Alignment.Top
             ) {
                 BottomTab.entries.forEach { tab ->
                     val selected = currentTab == tab
@@ -87,14 +95,9 @@ fun VedaBottomBar(
                         label = "navigationTint"
                     )
                     val scale by animateFloatAsState(
-                        if (selected) 1f else .94f,
+                        if (selected) 1f else .88f,
                         spring(dampingRatio = 1f, stiffness = 450f),
                         label = "tabScale"
-                    )
-                    val indicator by animateColorAsState(
-                        if (selected) VedaAccentSoft else Color.Transparent,
-                        animationSpec = tween(180),
-                        label = "navigationIndicator"
                     )
                     Column(
                         modifier = Modifier
@@ -104,13 +107,12 @@ fun VedaBottomBar(
                             .selectable(selected = selected, role = Role.Tab) { onTabSelected(tab) }
                             .padding(horizontal = 2.dp, vertical = 4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.Top
                     ) {
                         Box(
                             modifier = Modifier
                                 .size(width = 46.dp, height = 29.dp)
-                                .graphicsLayer { scaleX = scale; scaleY = scale }
-                                .background(indicator, RoundedCornerShape(15.dp)),
+                                .graphicsLayer { scaleX = scale; scaleY = scale },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
