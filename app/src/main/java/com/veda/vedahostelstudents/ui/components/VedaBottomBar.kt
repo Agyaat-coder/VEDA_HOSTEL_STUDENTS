@@ -2,6 +2,9 @@ package com.veda.vedahostelstudents.ui.components
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -83,6 +86,11 @@ fun VedaBottomBar(
                         animationSpec = tween(180),
                         label = "navigationTint"
                     )
+                    val scale by animateFloatAsState(
+                        if (selected) 1f else .94f,
+                        spring(dampingRatio = 1f, stiffness = 450f),
+                        label = "tabScale"
+                    )
                     val indicator by animateColorAsState(
                         if (selected) VedaAccentSoft else Color.Transparent,
                         animationSpec = tween(180),
@@ -101,6 +109,7 @@ fun VedaBottomBar(
                         Box(
                             modifier = Modifier
                                 .size(width = 46.dp, height = 29.dp)
+                                .graphicsLayer { scaleX = scale; scaleY = scale }
                                 .background(indicator, RoundedCornerShape(15.dp)),
                             contentAlignment = Alignment.Center
                         ) {

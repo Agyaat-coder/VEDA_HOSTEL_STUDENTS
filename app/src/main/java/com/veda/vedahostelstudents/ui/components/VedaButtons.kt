@@ -1,6 +1,8 @@
 package com.veda.vedahostelstudents.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,7 +34,6 @@ import com.veda.vedahostelstudents.ui.theme.VedaShapesInstance
 import com.veda.vedahostelstudents.ui.theme.VedaSpacingInstance
 import com.veda.vedahostelstudents.ui.theme.VedaSurface
 import com.veda.vedahostelstudents.ui.theme.VedaTheme
-import com.veda.vedahostelstudents.ui.theme.vedaPressable
 
 @Composable
 fun VedaPrimaryButton(
@@ -44,12 +45,14 @@ fun VedaPrimaryButton(
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null
 ) {
+    val presses = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
+        interactionSource = presses,
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .vedaPressable(enabled = enabled && !isLoading, onClick = onClick),
+            .pressMotion(presses),
         enabled = enabled && !isLoading,
         shape = VedaShapesInstance.button,
         colors = ButtonDefaults.buttonColors(
@@ -105,12 +108,14 @@ fun VedaSecondaryButton(
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null
 ) {
+    val presses = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
+        interactionSource = presses,
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .vedaPressable(enabled = enabled && !isLoading, onClick = onClick),
+            .pressMotion(presses),
         enabled = enabled && !isLoading,
         shape = VedaShapesInstance.button,
         colors = ButtonDefaults.buttonColors(
@@ -158,12 +163,14 @@ fun VedaOutlinedButton(
     isLoading: Boolean = false,
     leadingIcon: ImageVector? = null
 ) {
+    val presses = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
+        interactionSource = presses,
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 52.dp)
-            .vedaPressable(enabled = enabled && !isLoading, onClick = onClick),
+            .pressMotion(presses),
         enabled = enabled && !isLoading,
         shape = VedaShapesInstance.button,
         border = BorderStroke(1.dp, if (enabled) VedaBorder else VedaDisabled),
@@ -210,11 +217,13 @@ fun VedaIconButton(
     tint: Color = VedaInk,
     enabled: Boolean = true
 ) {
+    val presses = remember { MutableInteractionSource() }
     IconButton(
         onClick = onClick,
+        interactionSource = presses,
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .vedaPressable(enabled = enabled, onClick = onClick),
+            .pressMotion(presses),
         enabled = enabled
     ) {
         Icon(
