@@ -96,7 +96,7 @@ fun SplashScreen(
             Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
 
             Text(
-                text = "VEDA Smart Student",
+                text = "VEDA Residence",
                 style = VedaTheme.typography.display,
                 color = VedaInk,
                 textAlign = TextAlign.Center

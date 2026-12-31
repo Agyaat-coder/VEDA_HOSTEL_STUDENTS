@@ -82,18 +82,17 @@ fun AboutVedaScreen(
                 .background(VedaAccentSoft),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Filled.Shield,
-                contentDescription = "VEDA Logo",
-                tint = VedaPrimary,
-                modifier = Modifier.size(44.dp)
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(com.veda.vedahostelstudents.R.drawable.ic_veda_logo),
+                contentDescription = "VEDA Residence logo",
+                modifier = Modifier.size(64.dp)
             )
         }
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
         Text(
-            text = "Veda Smart Student",
+            text = "VEDA Residence",
             style = VedaTheme.typography.screenTitle,
             fontWeight = FontWeight.Bold,
             color = VedaInk
@@ -130,7 +129,7 @@ fun AboutVedaScreen(
                 )
                 Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
                 Text(
-                    text = "Veda Smart Student is the official student-side companion application designed to streamline daily hostel attendance, warden broadcasts, notices, mess menus, and hostel information.",
+                    text = "VEDA Residence is the official student-side companion application designed to streamline daily hostel attendance, warden broadcasts, notices, mess menus, and hostel information.",
                     style = VedaTheme.typography.bodySecondary,
                     color = VedaMuted,
                     textAlign = TextAlign.Center

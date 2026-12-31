@@ -231,7 +231,7 @@ fun NotificationsScreen(
                     Spacer(modifier = Modifier.width(VedaSpacingInstance.md))
                     Column {
                         Text(
-                            text = "VEDA SMART STUDENT • now",
+                            text = "VEDA RESIDENCE • now",
                             style = VedaTheme.typography.caption,
                             color = VedaPrimary
                         )
@@ -281,7 +281,7 @@ fun NotificationsScreen(
                     Spacer(modifier = Modifier.width(VedaSpacingInstance.md))
                     Column {
                         Text(
-                            text = "VEDA SMART STUDENT • now",
+                            text = "VEDA RESIDENCE • now",
                             style = VedaTheme.typography.caption,
                             color = VedaPrimary
                         )

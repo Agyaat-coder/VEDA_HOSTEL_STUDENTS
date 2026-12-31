@@ -16,7 +16,7 @@ class VedaFirebaseMessagingService : FirebaseMessagingService() {
 
         val data = remoteMessage.data
         val notificationTypeStr = data["type"] ?: data["category"] ?: ""
-        val title = remoteMessage.notification?.title ?: data["title"] ?: "Veda Smart Student"
+        val title = remoteMessage.notification?.title ?: data["title"] ?: "VEDA Residence"
         val body = remoteMessage.notification?.body ?: data["message"] ?: data["body"] ?: ""
         val noticeId = data["noticeId"] ?: ""
         val hostelId = data["hostelId"] ?: ""

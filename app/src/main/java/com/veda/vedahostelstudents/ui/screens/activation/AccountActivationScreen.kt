@@ -147,7 +147,7 @@ fun AccountActivationScreen(
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
             Text(
-                text = "VEDA SMART STUDENT",
+                text = "VEDA RESIDENCE",
                 style = VedaTheme.typography.caption,
                 color = VedaPrimary
             )

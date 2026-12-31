@@ -154,7 +154,7 @@ fun SendFeedbackScreen(
                     Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
                     Text(
-                        text = "Your suggestions help us improve Veda Smart Student for everyone.",
+                        text = "Your suggestions help us improve VEDA Residence for everyone.",
                         style = VedaTheme.typography.bodySecondary,
                         color = VedaMuted
                     )
@@ -201,7 +201,7 @@ fun SendFeedbackScreen(
                                 color = VedaInk
                             )
                             Text(
-                                text = "How has your experience been with Veda Smart Student?",
+                                text = "How has your experience been with VEDA Residence?",
                                 style = VedaTheme.typography.caption,
                                 color = VedaMuted
                             )

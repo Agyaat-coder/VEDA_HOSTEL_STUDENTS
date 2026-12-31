@@ -211,7 +211,7 @@ fun ProfileScreen(
 
         // Product Tagline & Version Text
         Text(
-            text = "VEDA SMART STUDENT • Version 1.0.0",
+            text = "VEDA RESIDENCE • Version 1.0.0",
             style = VedaTheme.typography.caption,
             color = VedaMuted,
             textAlign = TextAlign.Center,
