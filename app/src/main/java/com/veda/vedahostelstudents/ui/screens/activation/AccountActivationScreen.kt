@@ -152,14 +152,6 @@ fun AccountActivationScreen(
                 color = VedaPrimary
             )
 
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = "CAMPUS PULSE",
-                style = VedaTheme.typography.caption,
-                color = VedaMuted
-            )
-
             Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
             // Self-Registration Form Card (Hostel-Code-Only Spark Flow)

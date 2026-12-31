@@ -91,22 +91,6 @@ fun HelpFeedbackScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-        Text(
-            text = "How can we help?",
-            style = VedaTheme.typography.sectionTitle,
-            color = VedaInk
-        )
-
-        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-        Text(
-            text = "Report a hostel issue or share feedback about VEDA.",
-            style = VedaTheme.typography.bodySecondary,
-            color = VedaMuted
-        )
-
-        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
         androidx.compose.material3.OutlinedButton(
             onClick = onMyReportsClick,
             modifier = Modifier.fillMaxWidth().height(52.dp)
@@ -157,22 +141,10 @@ fun HelpFeedbackScreen(
 
                         Column {
                             Text(
-                                text = "REPORT A PROBLEM",
-                                style = VedaTheme.typography.caption,
-                                color = VedaPrimary
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Something in the hostel needs attention?",
+                                text = "Report a problem",
                                 style = VedaTheme.typography.body,
                                 fontWeight = FontWeight.Bold,
                                 color = VedaInk
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Report Problem",
-                                style = VedaTheme.typography.caption,
-                                color = VedaPrimary
                             )
                         }
                     }
@@ -222,22 +194,10 @@ fun HelpFeedbackScreen(
 
                         Column {
                             Text(
-                                text = "SEND FEEDBACK",
-                                style = VedaTheme.typography.caption,
-                                color = VedaPrimary
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Tell us what you think about VEDA.",
+                                text = "Send feedback",
                                 style = VedaTheme.typography.body,
                                 fontWeight = FontWeight.Bold,
                                 color = VedaInk
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Feedback",
-                                style = VedaTheme.typography.caption,
-                                color = VedaPrimary
                             )
                         }
                     }
@@ -296,13 +256,7 @@ fun HelpFeedbackScreen(
 
                             Column {
                                 Text(
-                                    text = "WARDEN OFFICE",
-                                    style = VedaTheme.typography.caption,
-                                    color = VedaPrimary
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Call Warden Office ($wardenPhone)",
+                                    text = "Call warden · $wardenPhone",
                                     style = VedaTheme.typography.body,
                                     fontWeight = FontWeight.Bold,
                                     color = VedaInk

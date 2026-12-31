@@ -91,23 +91,7 @@ fun AppearanceScreen(
 
         Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-        Text(
-            text = "Make it feel like you.",
-            style = VedaTheme.typography.sectionTitle,
-            color = VedaInk
-        )
-
-        Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-        Text(
-            text = "Choose a comfortable look for your campus day. Your preference is saved on this device.",
-            style = VedaTheme.typography.bodySecondary,
-            color = VedaMuted
-        )
-
-        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-        // THREE VISUAL THEME PREVIEWS (PAGES 24 & 31)
+        // Theme choices
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(VedaSpacingInstance.sm)
@@ -164,33 +148,8 @@ fun AppearanceScreen(
             }
         }
 
-        Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
-
-        // "A QUIETER EVENING" EXPLANATORY CARD (PAGES 24 & 31)
-        VedaCard(
-            modifier = Modifier.fillMaxWidth(),
-            backgroundColor = VedaSurface,
-            borderColor = VedaBorder,
-            shape = VedaShapesInstance.large,
-            contentPadding = VedaSpacingInstance.cardPadding
-        ) {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = "A QUIETER EVENING",
-                    style = VedaTheme.typography.caption,
-                    color = VedaPrimary
-                )
-
-                Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-                Text(
-                    text = "System follows your Android appearance. Dark uses gentle midnight tones, designed for comfortable evening check-ins.",
-                    style = VedaTheme.typography.bodySecondary,
-                    color = VedaMuted
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(VedaSpacingInstance.xxl))
+        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
+        Text("System follows your device theme.", style = VedaTheme.typography.bodySecondary, color = VedaMuted)
+        Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
     }
 }

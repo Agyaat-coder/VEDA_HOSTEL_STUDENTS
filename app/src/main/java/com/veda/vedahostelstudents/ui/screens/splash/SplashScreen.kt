@@ -101,24 +101,6 @@ fun SplashScreen(
                 color = VedaInk,
                 textAlign = TextAlign.Center
             )
-
-            Spacer(modifier = Modifier.height(2.dp))
-
-            Text(
-                text = "Hostel attendance",
-                style = VedaTheme.typography.caption,
-                color = VedaPrimary,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.lg))
-
-            Text(
-                text = "Attendance, meals and notices",
-                style = VedaTheme.typography.bodySecondary,
-                color = VedaMuted,
-                textAlign = TextAlign.Center
-            )
         }
 
         // Bottom Info Row: Version on Left, Developer Credits on Bottom Right

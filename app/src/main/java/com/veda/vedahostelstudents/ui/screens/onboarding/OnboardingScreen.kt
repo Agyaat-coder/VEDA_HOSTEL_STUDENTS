@@ -72,22 +72,13 @@ fun OnboardingScreen(
         ) {
             Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Smart Student")
+            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
             Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
             Text(
                 text = "Welcome to VEDA",
                 style = VedaTheme.typography.display,
                 color = VedaInk,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
-
-            Text(
-                text = "Your hostel, made simpler.",
-                style = VedaTheme.typography.bodySecondary,
-                color = VedaMuted,
                 textAlign = TextAlign.Center
             )
 
@@ -99,23 +90,18 @@ fun OnboardingScreen(
             ) {
                 FeatureCard(
                     icon = Icons.Filled.CheckCircle,
-                    title = "Mark attendance easily",
-                    subtitle = "One-tap attendance during active warden sessions"
+                    title = "Mark attendance",
+                    subtitle = "During scheduled sessions"
                 )
                 FeatureCard(
                     icon = Icons.Filled.NotificationsActive,
-                    title = "Stay updated with hostel notices",
-                    subtitle = "Instant alerts for hostel maintenance & mess updates"
+                    title = "Hostel notices",
+                    subtitle = "Read announcements from your warden"
                 )
                 FeatureCard(
                     icon = Icons.Filled.CorporateFare,
-                    title = "View your hostel information",
-                    subtitle = "Room, floor, warden contacts, and mess menus"
-                )
-                FeatureCard(
-                    icon = Icons.Filled.Dashboard,
-                    title = "All in one place",
-                    subtitle = "Your complete everyday hostel companion"
+                    title = "Hostel information",
+                    subtitle = "Room details, contacts and mess menu"
                 )
             }
         }

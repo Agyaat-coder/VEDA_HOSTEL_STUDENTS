@@ -105,7 +105,7 @@ fun ForgotPasswordScreen(
 
             Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
 
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Smart Student")
+            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
             if (isSuccess) {

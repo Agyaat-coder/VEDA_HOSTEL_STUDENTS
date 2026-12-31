@@ -96,7 +96,7 @@ fun SecureAccountScreen(
         ) {
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Smart Student")
+            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
             VedaCard(

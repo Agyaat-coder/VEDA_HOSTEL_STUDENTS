@@ -382,9 +382,6 @@ private fun StudentIdentityCard(student: Student, displayName: String, initials:
         contentColor = androidx.compose.ui.graphics.Color.White
     ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("STUDENT PROFILE", style = VedaTheme.typography.caption,
-                color = androidx.compose.ui.graphics.Color(0xFFB9C9FF),
-                fontWeight = FontWeight.SemiBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(60.dp).clip(CircleShape)
                     .background(androidx.compose.ui.graphics.Color(0xFF293781)),

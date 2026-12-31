@@ -204,11 +204,6 @@ fun ReportProblemScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = VedaInk
                             )
-                            Text(
-                                text = "Choose the type of issue you are facing",
-                                style = VedaTheme.typography.caption,
-                                color = VedaMuted
-                            )
                         }
                     }
 

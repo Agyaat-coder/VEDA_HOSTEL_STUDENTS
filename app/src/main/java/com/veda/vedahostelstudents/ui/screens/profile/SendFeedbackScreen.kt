@@ -200,11 +200,6 @@ fun SendFeedbackScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = VedaInk
                             )
-                            Text(
-                                text = "How has your experience been with VEDA Residence?",
-                                style = VedaTheme.typography.caption,
-                                color = VedaMuted
-                            )
                         }
                     }
 

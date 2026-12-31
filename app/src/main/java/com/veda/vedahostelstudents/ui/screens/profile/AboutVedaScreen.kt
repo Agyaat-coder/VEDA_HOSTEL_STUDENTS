@@ -121,15 +121,7 @@ fun AboutVedaScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Text(
-                    text = "Your Hostel • Your Everyday Companion",
-                    style = VedaTheme.typography.body,
-                    fontWeight = FontWeight.Bold,
-                    color = VedaInk,
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.height(VedaSpacingInstance.sm))
-                Text(
-                    text = "VEDA Residence is the official student-side companion application designed to streamline daily hostel attendance, warden broadcasts, notices, mess menus, and hostel information.",
+                    text = "VEDA Residence provides hostel attendance, notices, mess menus and student support.",
                     style = VedaTheme.typography.bodySecondary,
                     color = VedaMuted,
                     textAlign = TextAlign.Center

@@ -188,12 +188,6 @@ fun HostelNoticesScreen(
                             style = VedaTheme.typography.body,
                             color = VedaInk
                         )
-                        Spacer(modifier = Modifier.height(VedaSpacingInstance.md))
-                        Text(
-                            text = "Published by ${notice.publisher} • VBSU, Jaunpur",
-                            style = VedaTheme.typography.caption,
-                            color = VedaMuted
-                        )
                     }
                 },
                 containerColor = VedaSurface,
@@ -273,7 +267,7 @@ private fun EditorialNoticeItem(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Read notice guidelines →",
+                    text = "Read notice",
                     style = VedaTheme.typography.caption,
                     color = VedaPrimary
                 )

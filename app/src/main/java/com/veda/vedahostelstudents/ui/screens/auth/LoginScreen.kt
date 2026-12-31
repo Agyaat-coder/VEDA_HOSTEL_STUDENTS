@@ -95,7 +95,7 @@ fun LoginScreen(
         ) {
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
-            com.veda.vedahostelstudents.ui.components.CampusHeader("Smart Student")
+            com.veda.vedahostelstudents.ui.components.CampusHeader("Residence")
             Spacer(modifier = Modifier.height(VedaSpacingInstance.xl))
 
             // Main Login Surface Card
