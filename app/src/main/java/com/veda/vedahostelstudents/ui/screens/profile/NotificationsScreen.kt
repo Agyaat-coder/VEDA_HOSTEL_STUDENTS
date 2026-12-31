@@ -82,8 +82,8 @@ fun NotificationsScreen(
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
         )
     }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        notificationsAllowed = granted && NotificationManagerCompat.from(context).areNotificationsEnabled()
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
     }
 
     Column(
@@ -92,6 +92,7 @@ fun NotificationsScreen(
             .background(VedaCanvas)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = VedaSpacingInstance.screenPaddingHorizontal)
     ) {
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
@@ -133,21 +134,17 @@ fun NotificationsScreen(
         Spacer(modifier = Modifier.height(VedaSpacingInstance.xs))
 
         Text(
-            text = "Attendance and Check VEDA reminders are scheduled locally. Hostel notices and important announcements arrive as online updates when connectivity and Android notification permission allow.",
+            text = "Attendance and Check VEDA reminders are scheduled locally. Notice alerts depend on updates being received. Open VEDA to see the latest information.",
             style = VedaTheme.typography.bodySecondary,
             color = VedaMuted
         )
 
         if (!notificationsAllowed) {
             TextButton(onClick = {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                } else {
-                    context.startActivity(
-                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    )
-                }
+                permissionLauncher.launch(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                )
             }) { Text("Enable Android notifications", color = VedaPrimary) }
         }
 
@@ -182,7 +179,7 @@ fun NotificationsScreen(
                 )
                 NotificationToggleRow(
                     title = "Check VEDA Reminder",
-                    subtitle = "A local reminder after four hours away from the app.",
+                    subtitle = "A local reminder around four hours after leaving VEDA; Android may delay it.",
                     checked = checkReminderEnabled,
                     onCheckedChange = onToggleCheckReminder,
                     showDivider = false
