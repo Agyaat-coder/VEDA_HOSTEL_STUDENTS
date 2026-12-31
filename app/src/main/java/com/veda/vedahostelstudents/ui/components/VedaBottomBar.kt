@@ -1,23 +1,13 @@
 package com.veda.vedahostelstudents.ui.components
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.layout.heightIn
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CorporateFare
@@ -32,20 +22,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.veda.vedahostelstudents.ui.theme.VedaAccentSoft
-import com.veda.vedahostelstudents.ui.theme.VedaBorder
+import com.veda.vedahostelstudents.ui.theme.VedaBorderSubtle
 import com.veda.vedahostelstudents.ui.theme.VedaNavSelected
 import com.veda.vedahostelstudents.ui.theme.VedaNavUnselected
-import com.veda.vedahostelstudents.ui.theme.VedaShapesInstance
-import com.veda.vedahostelstudents.ui.theme.VedaSpacingInstance
 import com.veda.vedahostelstudents.ui.theme.VedaSurface
-import com.veda.vedahostelstudents.ui.theme.VedaTheme
 
 enum class BottomTab(
     val route: String,
@@ -69,59 +60,67 @@ fun VedaBottomBar(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 5.dp)
     ) {
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp),
-            shape = androidx.compose.ui.graphics.RectangleShape,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(23.dp),
             color = VedaSurface,
-            border = androidx.compose.foundation.BorderStroke(1.dp, VedaBorder),
-            shadowElevation = 0.dp
+            border = BorderStroke(1.dp, VedaBorderSubtle),
+            shadowElevation = 3.dp
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = VedaSpacingInstance.sm),
-                horizontalArrangement = Arrangement.SpaceAround,
+                    .selectableGroup()
+                    .padding(horizontal = 5.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BottomTab.entries.forEach { tab ->
-                    val isSelected = currentTab == tab
-                    val contentColor by animateColorAsState(
-                        targetValue = if (isSelected) VedaNavSelected else VedaNavUnselected,
-                        label = "bottomBarContentColor"
+                    val selected = currentTab == tab
+                    val tint by animateColorAsState(
+                        if (selected) VedaNavSelected else VedaNavUnselected,
+                        animationSpec = tween(180),
+                        label = "navigationTint"
                     )
-
-                    Box(
+                    val indicator by animateColorAsState(
+                        if (selected) VedaAccentSoft else Color.Transparent,
+                        animationSpec = tween(180),
+                        label = "navigationIndicator"
+                    )
+                    Column(
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 52.dp, minWidth = 64.dp)
-                            .clip(VedaShapesInstance.medium)
                             .weight(1f)
-                            .selectable(selected = isSelected, role = Role.Tab,
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) { onTabSelected(tab) }
-                            .padding(horizontal = 2.dp, vertical = 6.dp),
-                        contentAlignment = Alignment.Center
+                            .heightIn(min = 55.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .selectable(selected = selected, role = Role.Tab) { onTabSelected(tab) }
+                            .padding(horizontal = 2.dp, vertical = 4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
+                        Box(
+                            modifier = Modifier
+                                .size(width = 46.dp, height = 29.dp)
+                                .background(indicator, RoundedCornerShape(15.dp)),
+                            contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = if (isSelected) tab.selectedIcon else tab.unselectedIcon,
+                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
                                 contentDescription = null,
-                                tint = contentColor,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = tab.label,
-                                style = VedaTheme.typography.navigation,
-                                color = contentColor
+                                modifier = Modifier.size(21.dp),
+                                tint = tint
                             )
                         }
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = tab.label,
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            color = tint,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2
+                        )
                     }
                 }
             }
